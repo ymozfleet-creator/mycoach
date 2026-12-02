@@ -43,7 +43,7 @@ export default function Safeguard() {
         <p className="mt-2 text-[12px] leading-relaxed opacity-80">地域クラブなどは「認定」を受けると、指導者の性犯罪歴の確認（犯罪事実確認）が必要になります。認定を受けた事業者は、認定から1年以内に確認し、その後は5年ごとに確認します。</p>
       </Card>
 
-      <Section title="クラブの体制">
+      <Section title="チームの体制">
         <Card className="divide-y divide-line !py-0">
           {([['certified', '認定を受けている（または申請中）'], ['allChecked', '対象の指導者全員の確認が終わっている']] as const).map(([k, label]) => (
             <label key={k} className="flex items-center justify-between gap-3 py-3.5 text-[14px] font-bold">{label}<input type="checkbox" className="h-5 w-5 accent-[#2563EB]" checked={!!dbs[k]} onChange={e => setDbs({ [k]: e.target.checked })} /></label>
@@ -54,7 +54,7 @@ export default function Safeguard() {
 
       <Section title="指導者ごとの確認の期限">
         <Card className="divide-y divide-line !py-0">
-          {rows.length === 0 && <p className="py-4 text-[13px] text-ink-3">クラブに指導者がいません。</p>}
+          {rows.length === 0 && <p className="py-4 text-[13px] text-ink-3">チームに指導者がいません。</p>}
           {rows.map(r => {
             const d = r.c ? daysUntil(r.c.nextDue) : null
             return (
@@ -69,7 +69,7 @@ export default function Safeguard() {
       </Section>
 
       <Section title={`相談窓口に届いた相談（未対応 ${open.length}件）`}>
-        {(consults || []).length === 0 ? <p className="text-[13px] text-ink-3">相談はまだ届いていません。保護者・生徒は「マイページ → 相談窓口」から、匿名でも相談できます。</p> : (consults || []).map(c => (
+        {(consults || []).length === 0 ? <p className="text-[13px] text-ink-3">相談はまだ届いていません。指導者・保護者は「マイページ → 相談窓口」から、匿名でも相談できます。</p> : (consults || []).map(c => (
           <Card key={c.id} className="mb-2">
             <div className="flex items-center justify-between"><b className="text-[14px]">{c.category}</b>{c.status === 'new' ? <Badge tone="danger">未対応</Badge> : <Badge tone="ok">対応済み</Badge>}</div>
             <div className="mt-1 text-[12px] text-ink-2">{c.anonymous ? '匿名' : `${c.byName}さん`}・{new Date(c.at).toLocaleDateString('ja-JP')}</div>
@@ -77,7 +77,7 @@ export default function Safeguard() {
             {c.status === 'new' && <Button size="sm" variant="ghost" className="mt-2" onClick={() => be.updateSub(club.id, 'consults', c.id, { status: 'done' }).then(() => toast('対応済みにしました'))}>対応済みにする</Button>}
           </Card>
         ))}
-        <p className="mt-2 text-[12px] leading-relaxed text-ink-3">相談はクラブの運営と、MyCOACH-MyTEAMの事務局だけが読めます。被害が疑われるときは、こどもの安全を最優先に、保護者・学校・関係機関と連携してください。</p>
+        <p className="mt-2 text-[12px] leading-relaxed text-ink-3">相談はチームの運営と、MyCOACH-MyTEAMの事務局だけが読めます。被害が疑われるときは、こどもの安全を最優先に、保護者・学校・関係機関と連携してください。</p>
       </Section>
 
       <Sheet open={!!edit} onClose={() => setEdit(null)} title={edit ? `${edit.name}さんの確認` : ''} footer={<Button block size="lg" loading={busy} onClick={save}>確認した日を記録する</Button>}>
@@ -110,13 +110,13 @@ export function ConsultForm() {
     <>
       <PageHeader title="相談窓口" back sub="困ったこと・気になることを、運営に伝えられます" />
       {sent ? (
-        <Card className="text-center"><LifeBuoy size={36} className="mx-auto text-brand" /><div className="mt-2 text-[17px] font-black">相談を受け付けました</div><p className="mt-2 text-[13px] leading-relaxed text-ink-2">クラブの運営と事務局が確認します。{f.anonymous ? '匿名のため、返事はアプリでは届きません。' : '必要に応じて連絡があります。'}</p><Button className="mt-4" variant="ghost" onClick={() => { setSent(false); setF({ ...f, text: '' }) }}>もう一度相談する</Button></Card>
+        <Card className="text-center"><LifeBuoy size={36} className="mx-auto text-brand" /><div className="mt-2 text-[17px] font-black">相談を受け付けました</div><p className="mt-2 text-[13px] leading-relaxed text-ink-2">チームの運営と事務局が確認します。{f.anonymous ? '匿名のため、返事はアプリでは届きません。' : '必要に応じて連絡があります。'}</p><Button className="mt-4" variant="ghost" onClick={() => { setSent(false); setF({ ...f, text: '' }) }}>もう一度相談する</Button></Card>
       ) : (
         <Card>
           <Field label="どんなこと？"><div className="flex flex-wrap gap-1.5">{CATS.map(c => <button key={c} onClick={() => setF({ ...f, category: c })} className={cx('rounded-full border px-3 py-1.5 text-[13px] font-bold', f.category === c ? 'border-brand bg-brand text-white' : 'border-line bg-white text-ink-2')}>{c}</button>)}</div></Field>
           <Field label="内容" hint="2000文字まで"><textarea className={inputCls} rows={6} value={f.text} maxLength={2000} onChange={e => setF({ ...f, text: e.target.value })} placeholder="いつ・どこで・何があったか、書ける範囲で教えてください" /></Field>
           <label className="mb-3 flex items-center gap-2 text-[14px] font-bold"><input type="checkbox" className="h-5 w-5 accent-[#2563EB]" checked={f.anonymous} onChange={e => setF({ ...f, anonymous: e.target.checked })} />名前を出さずに相談する（匿名）</label>
-          <p className="mb-3 text-[12px] leading-relaxed text-ink-3">相談はクラブの運営と事務局だけが読めます。指導者やほかの保護者には見えません。匿名の場合は送り主を記録しません。いま危険がある場合は、すぐに110番・189（児童相談所）へ連絡してください。</p>
+          <p className="mb-3 text-[12px] leading-relaxed text-ink-3">相談はチームの運営と事務局だけが読めます。ほかの指導者や保護者には見えません。匿名の場合は送り主を記録しません。いま危険がある場合は、すぐに110番・189（児童相談所）へ連絡してください。</p>
           <Button block size="lg" loading={busy} disabled={!f.text.trim()} onClick={send}><ShieldCheck size={18} />相談を送る</Button>
         </Card>
       )}

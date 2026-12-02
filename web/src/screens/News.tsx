@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import { Bell, Megaphone, PenLine } from 'lucide-react'
 import { useApp } from '../lib/store'
@@ -12,6 +13,7 @@ export default function News() {
   // 未読の個別通知があれば、そちらを先に開く
   const [tab, setTab] = useState<'club' | 'me'>(opsMode() && club && !unread.length ? 'club' : 'me')
   const [compose, setCompose] = useState(false)
+  const nav = useNavigate()
   useEffect(() => { if (tab === 'me' && unread.length) { const t = setTimeout(() => unread.forEach(n => be.markRead(n.id)), 1200); return () => clearTimeout(t) } }, [tab, unread.length])
   return (
     <>
@@ -28,9 +30,9 @@ export default function News() {
           )) : <Empty icon={<Megaphone />} title="お知らせはまだありません" />
         ) : (
           notices.length ? notices.map(n => (
-            <Card key={n.id} className="flex gap-3">
+            <Card key={n.id} className="flex gap-3" onClick={n.type === 'contract' || n.type === 'pay' ? () => nav('/match?tab=list') : undefined}>
               <div className={cx('mt-1.5 h-2 w-2 shrink-0 rounded-full', n.read ? 'bg-transparent' : 'bg-brand')} />
-              <div className="min-w-0 flex-1"><p className="text-[14px] leading-relaxed">{n.text}</p><p className="mt-1 text-[12px] text-ink-3">{relTime(n.at)}</p></div>
+              <div className="min-w-0 flex-1"><p className="text-[14px] leading-relaxed">{n.text}</p><p className="mt-1 text-[12px] text-ink-3">{relTime(n.at)}{(n.type === 'contract' || n.type === 'pay') && <span className="ml-2 font-bold text-brand">やりとりを見る ›</span>}</p></div>
             </Card>
           )) : <Empty icon={<Bell />} title="通知はありません" text="応募・依頼・返事・支払いがあると、ここにお知らせが届きます" />
         )}

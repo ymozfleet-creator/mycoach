@@ -43,6 +43,20 @@ const PAGES: Record<string, ReactNode> = {
   '/fee-requests': <FeeRequests />, '/facilities': <Facilities />, '/safeguard': <Safeguard />, '/consult': <Consult />,
 }
 
+// チームに所属していないと使えない画面（URLを直接開いたときに空白にしない）
+const TEAM_ONLY = ['/coaches', '/posts', '/safeguard', '/consult']
+function NeedTeam({ children }: { children: ReactNode }) {
+  const { club } = useApp()
+  if (club) return <>{children}</>
+  return (
+    <div className="pt-[calc(env(safe-area-inset-top)+48px)] text-center">
+      <p className="text-[18px] font-black">この画面はチームに所属している方向けです</p>
+      <p className="mt-2 text-[14px] text-ink-2">指導者の方は、ホームから募集を探して応募できます。</p>
+      <NavLink to="/" className="mt-6 inline-flex h-12 items-center rounded-2xl bg-navy px-6 font-bold text-white">ホームへ戻る</NavLink>
+    </div>
+  )
+}
+
 function Tabs() {
   const { isAdmin, isCoach, isSchool, coachMode, club, notices, contracts, authUser } = useApp()
   const loc = useLocation()
@@ -100,7 +114,7 @@ function Shell() {
       <main key={loc.pathname} className="mx-auto min-h-[100dvh] max-w-lg animate-up px-4 pb-[calc(env(safe-area-inset-bottom)+96px)]">
         <Suspense fallback={<Loading />}>
           <Routes>
-            {enabledRoutes().map(p => <Route key={p} path={p} element={PAGES[p]} />)}
+            {enabledRoutes().map(p => <Route key={p} path={p} element={TEAM_ONLY.includes(p) ? <NeedTeam>{PAGES[p]}</NeedTeam> : PAGES[p]} />)}
             <Route path="*" element={<Home />} />
           </Routes>
         </Suspense>

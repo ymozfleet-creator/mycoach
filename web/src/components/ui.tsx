@@ -72,7 +72,7 @@ export function PageHeader({ title, back, right, sub }: { title: string; back?: 
     <header className="sticky top-0 z-30 -mx-4 mb-2 bg-canvas/85 px-4 pb-2 pt-[calc(env(safe-area-inset-top)+12px)] backdrop-blur-xl">
       <div className="flex min-h-[44px] items-center gap-2">
         {back && (
-          <button onClick={() => nav(-1)} aria-label="戻る" className="-ml-2 grid h-10 w-10 place-items-center rounded-full text-ink active:bg-slate-200">
+          <button onClick={() => ((window.history.state as { idx?: number } | null)?.idx ? nav(-1) : nav('/'))} aria-label="戻る" className="-ml-2 grid h-10 w-10 place-items-center rounded-full text-ink active:bg-slate-200">
             <ChevronLeft size={26} />
           </button>
         )}

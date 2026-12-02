@@ -1,0 +1,267 @@
+// 主要な流れの通しテスト（デモモード）。1つでも期待と違えば終了コード1で終わる
+import path from 'node:path'
+import { serve, launch, newPage, loginAs, demoDB, ROOT, hashPath } from './harness.mjs'
+import fs from 'node:fs'
+
+// 安全研修の正解（Training.tsx の QUIZ から、正解の選択肢の文言を読み取る）
+const QUIZ_ANS = [...fs.readFileSync(path.join(ROOT, 'web/src/screens/Training.tsx'), 'utf8').matchAll(/a: \[([^\]]+)\], ok: (\d)/g)].map(m => [...m[1].matchAll(/'([^']+)'/g)].map(x => x[1])[+m[2]])
+const ID_IMG = path.join(ROOT, 'web/e2e/fixtures/dummy-id.jpg')
+
+const { base, close } = await serve()
+const browser = await launch()
+const results = []
+let current = ''
+const check = (cond, what) => { results.push({ ok: !!cond, what: `${current}：${what}` }); if (!cond) console.log('  ✗ ' + what) }
+
+let nfail = 0
+async function flow(name, fn) {
+  if (process.env.ONLY && !name.includes(process.env.ONLY)) return
+  current = name
+  console.log('▶ ' + name)
+  const { page, errors, ctx } = await newPage(browser)
+  try { await fn(page) } catch (e) {
+    const shot = `/tmp/e2e-fail-${++nfail}.png`; await page.screenshot({ path: shot }).catch(() => {})
+    check(false, `途中で止まった（${hashPath(page)}、画面 ${shot}）：${e.message.split('\n')[0]}`)
+  }
+  for (const e of errors) check(false, e)
+  await ctx.close()
+}
+const go = async (page, h) => { await page.goto(base + '#' + h); await page.waitForTimeout(700) }
+const click = async (page, name, opts = {}) => { await page.getByRole('button', { name, exact: true, ...opts }).first().click(); await page.waitForTimeout(700) }
+const text = page => page.locator('body').innerText()
+const kOf = (db, id) => db.contracts.find(x => x.id === id) || {}
+const switchUser = async (page, uid) => loginAs(page, base, uid, { reset: false })
+
+// 指導者のスワイプ画面で、指定の募集が一番上に来るまで見送り、応募する
+async function applyTo(page, title) {
+  for (let i = 0; i < 12; i++) {
+    const card = page.locator('[aria-label="スワイプして選ぶカード"]')
+    if (!(await card.count())) return false
+    const top = await card.innerText()
+    if (top.includes(title)) { await page.locator('button[aria-label="応募"]').click(); await page.waitForTimeout(400); return (await page.locator('body').innerText()).includes('応募しました') }
+    const pass = page.locator('button[aria-label="見送る"]')
+    if (!(await pass.count())) return false
+    await pass.click(); await page.waitForTimeout(500)
+  }
+  return false
+}
+
+await flow('募集→応募→採用→メッセージ→支払い→送金→終了→評価', async page => {
+  const T = 'テスト募集：日曜午後の練習'
+  await loginAs(page, base, 'demo-admin')
+  await go(page, '/posts')
+  await page.locator('button[aria-label="募集を出す"]').click(); await page.waitForTimeout(500)
+  await page.getByPlaceholder('例：土曜午前の練習を担当できる方').fill(T)
+  await click(page, '日')
+  await click(page, '募集を公開する')
+  let db = await demoDB(page)
+  const post = (db.posts || []).find(p => p.title === T)
+  check((await text(page)).includes(T), '募集が一覧に出る')
+  check(post && post.clubKind === '地域クラブ', '募集にチームの種類が入る')
+
+  // チームにまだ所属していない、審査済みの指導者で応募する
+  const COACH = 'c2' // 審査済み・研修修了・未所属
+  await switchUser(page, COACH)
+  await go(page, '/match')
+  check(await applyTo(page, T), '指導者のスワイプに募集が出て応募できる')
+  db = await demoDB(page)
+  const k = Object.values(db.contracts).find(x => x.title === T && x.coach === COACH)
+  if (process.env.DEBUG) console.log('DEBUG', db.auth, JSON.stringify(db.contracts.slice(-2)), (await text(page)).split('\n').filter(l => l.includes('応募')).join(' / '))
+  check(k && k.status === 'proposed' && k.by === COACH, '応募が記録される')
+  if (!k) return
+
+  await switchUser(page, 'demo-admin')
+  await go(page, '/')
+  check((await text(page)).includes('指導者からの応募'), 'チームのホームに応募が出る')
+  await go(page, `/requests/${k.id}`)
+  await click(page, '採用する')
+  db = await demoDB(page)
+  check(kOf(db, k.id).status === 'active', '採用で指導中になる')
+  check(db.clubs[k.clubId].coachUids.includes(COACH), '採用した指導者がチームに加わる')
+  await page.getByPlaceholder('メッセージを入力').fill('テストのメッセージです'); await page.locator('button[aria-label="送信"]').click(); await page.waitForTimeout(600)
+  check((await text(page)).includes('テストのメッセージです'), 'メッセージを送れる')
+
+  await click(page, '謝金を支払う')
+  await page.getByRole('button', { name: /カードで支払う/ }).click(); await page.waitForTimeout(900)
+  db = await demoDB(page)
+  const pays = Object.values(db.payments || {}).flat().filter(p => p.contractId === k.id)
+  check(pays.length === 1, '支払いが1件記録される')
+  check(pays[0] && pays[0].amount === Math.round(k.fee * 1.1) && pays[0].net === Math.round(k.fee * 0.8), `金額が正しい（支払 ${pays[0]?.amount}／受取 ${pays[0]?.net}）`)
+  await page.getByRole('button', { name: '送金する', exact: true }).first().click(); await page.waitForTimeout(800)
+  db = await demoDB(page)
+  check(Object.values(db.payments || {}).flat().find(p => p.contractId === k.id)?.released, '送金できる')
+
+  await switchUser(page, COACH)
+  await go(page, `/requests/${k.id}`)
+  check((await text(page)).includes('テストのメッセージです'), '指導者にメッセージが届く')
+  await go(page, '/earnings')
+  check((await text(page)).includes(T) || (await text(page)).includes('4,800'), '指導者の謝金の記録に出る')
+
+  await switchUser(page, 'demo-admin')
+  await go(page, `/requests/${k.id}`)
+  await click(page, '指導を終了する'); await click(page, '終了する')
+  db = await demoDB(page)
+  check(kOf(db, k.id).status === 'completed', '指導を終了できる')
+  await page.locator('button[aria-label="5点"], button[aria-label="星5"], button[aria-label*="5"]').first().click().catch(() => {})
+  await click(page, '評価を送る')
+  db = await demoDB(page)
+  check(kOf(db, k.id).reviewed, '評価を送れる')
+  check(!(await text(page)).includes('指導者を評価する'), '評価のあとは評価ボタンが消える')
+})
+
+await flow('チームが指導者に依頼→指導者が引き受ける', async page => {
+  await loginAs(page, base, 'demo-admin')
+  await go(page, '/match')
+  const before = Object.keys((await demoDB(page)).contracts).length
+  const topCard = () => page.locator('[aria-label="スワイプして選ぶカード"]').innerText()
+  for (let i = 0; i < 8 && (await topCard()).includes('応募しています'); i++) { await page.locator('button[aria-label="見送る"]').click(); await page.waitForTimeout(500) }
+  const likeBtn = page.locator('main button[aria-label]').filter({ hasNot: page.locator('xx') })
+  const labels = await page.locator('main button[aria-label]').evaluateAll(b => b.map(x => x.getAttribute('aria-label')))
+  const like = labels.find(l => /依頼|応募/.test(l)); void likeBtn
+  await page.locator(`main button[aria-label="${like}"]`).click(); await page.waitForTimeout(900)
+  let db = await demoDB(page)
+  const k = Object.values(db.contracts).filter(x => x.by === 'demo-admin' && x.status === 'proposed').sort((a, b) => b.at - a.at)[0]
+  check(Object.keys(db.contracts).length === before + 1 && k, '依頼が記録される')
+  if (!k) return
+  await switchUser(page, k.coach)
+  await go(page, '/')
+  check((await text(page)).includes('返事が必要'), '指導者のホームに依頼が出る')
+  await go(page, `/requests/${k.id}`)
+  await click(page, '引き受ける')
+  db = await demoDB(page)
+  check(kOf(db, k.id).status === 'active', '引き受けで指導中になる')
+  check(db.clubs[k.clubId].coachUids.includes(k.coach), '引き受けた指導者がチームに加わる')
+})
+
+await flow('依頼をお断りする・やりとりの表示', async page => {
+  await loginAs(page, base, 'demo-coach')
+  await go(page, '/requests/k4')
+  await click(page, 'お断りする')
+  const db = await demoDB(page)
+  check(kOf(db, 'k4').status === 'declined', 'お断りできる')
+  check(!(await page.getByRole('button', { name: '引き受ける' }).count()), 'お断り後は返事ボタンが消える')
+  await go(page, '/match?tab=list')
+  check(!(await text(page)).includes('返事をしてください'), '返事待ちの一覧から消える')
+})
+
+await flow('準備中の指導者：プロフィール→本人確認→研修→審査→応募', async page => {
+  await loginAs(page, base, 'demo-free')
+  await go(page, '/match')
+  await page.locator('button[aria-label="応募"]').click(); await page.waitForTimeout(500)
+  check((await text(page)).includes('本人確認と安全研修が終わると応募できます'), '準備前は応募できない案内が出る')
+
+  await go(page, '/coach-profile')
+  await page.getByPlaceholder('指導歴、得意な指導、子どもと接するときに大切にしていること').fill('中学校で5年間バスケットボールを指導してきました。基礎を大切にしています。')
+  await click(page, '保存する')
+  check(((await demoDB(page)).users['demo-free'].bio || '').length > 20, 'プロフィールを保存できる')
+
+  await go(page, '/verify')
+  await page.locator('input[type=file]').first().setInputFiles(ID_IMG); await page.waitForTimeout(1200)
+  for (const c of await page.locator('input[type=checkbox]').all()) await c.check()
+  await click(page, '提出する')
+  check((await demoDB(page)).users['demo-free'].verified === 'pending', '本人確認を提出できる')
+
+  await go(page, '/training')
+  await click(page, '確認テストへ進む')
+  check(QUIZ_ANS.length === 6, '研修の問題を読み取れる')
+  for (const ans of QUIZ_ANS) { await page.getByRole('button', { name: ans, exact: true }).click(); await page.waitForTimeout(150) }
+  await click(page, '採点する')
+  check((await demoDB(page)).users['demo-free'].training, '安全研修を修了できる')
+
+  await switchUser(page, 'demo-admin')
+  await go(page, '/ops')
+  await page.getByText('小林 拓也').first().click(); await page.waitForTimeout(600)
+  await click(page, '本人確認を承認する')
+  check((await demoDB(page)).users['demo-free'].verified === 'approved', '事務局が承認できる')
+
+  await switchUser(page, 'demo-free')
+  await go(page, '/match')
+  await page.locator('button[aria-label="応募"]').click(); await page.waitForTimeout(900)
+  const k = Object.values((await demoDB(page)).contracts).find(x => x.coach === 'demo-free')
+  check(k && k.status === 'proposed', '承認後は応募できる')
+})
+
+await flow('チームの追加・切り替え・追加したチームで募集', async page => {
+  await loginAs(page, base, 'demo-admin')
+  await go(page, '/more')
+  await page.getByText('チームを追加する（複数チームの運営・運営団体向け）').click(); await page.waitForTimeout(400)
+  await page.getByPlaceholder('例：中野区 地域バスケットボールクラブ').last().fill('テスト少年サッカー団')
+  await page.locator('[role=dialog] select, .fixed select').first().selectOption('少年団').catch(() => {})
+  await click(page, '追加する')
+  let db = await demoDB(page)
+  const c = Object.values(db.clubs).find(x => x.name === 'テスト少年サッカー団')
+  check(c, 'チームを追加できる')
+  check(db.users['demo-admin'].clubIds.length === 2, '自分のチーム一覧に入る')
+  await go(page, '/')
+  check((await text(page)).includes('テスト少年サッカー団'), '追加したチームに切り替わる')
+  await go(page, '/more')
+  check((await text(page)).includes('中野区 地域バスケットボールクラブ'), '切り替え一覧にチーム名が出る')
+  await go(page, '/posts')
+  check((await text(page)).includes('募集はまだありません') || !(await text(page)).includes('土曜午前の練習を担当できる方'), '追加したチームの募集は別になる')
+  await page.getByText('中野区 地域バスケットボールクラブ').count()
+  await go(page, '/more'); await page.getByRole('button', { name: /中野区 地域バスケットボールクラブ/ }).first().click(); await page.waitForTimeout(600)
+  await go(page, '/')
+  check((await text(page)).includes('中野区 地域バスケットボールクラブ'), '元のチームに戻せる')
+})
+
+await flow('新しいチームの登録', async page => {
+  await loginAs(page, base, 'demo-newteam')
+  check(hashPath(page) === '/' && (await text(page)).includes('ようこそ'), '登録画面が出る')
+  await page.getByPlaceholder('例：加藤 由美').fill('山田 太郎'); await page.locator('input[type=checkbox]').check()
+  await click(page, '次へ')
+  await page.getByPlaceholder('例：中野区 地域バスケットボールクラブ').fill('江古田サッカー少年団')
+  await page.locator('select').first().selectOption('少年団')
+  await page.getByPlaceholder('例：江原小学校 体育館').fill('江原小学校 校庭')
+  await click(page, 'チームを登録')
+  await page.waitForTimeout(800)
+  const db = await demoDB(page)
+  const c = Object.values(db.clubs).find(x => x.name === '江古田サッカー少年団')
+  check(c && c.kind === '少年団', 'チームが種類つきで作られる')
+  check((await text(page)).includes('指導者を探す') && (await text(page)).includes('募集を出す'), 'チームのホームが出る')
+})
+
+await flow('新しい指導者の登録', async page => {
+  await loginAs(page, base, 'demo-newcoach')
+  await page.getByPlaceholder('例：加藤 由美').fill('鈴木 花子')
+  await page.getByText('指導者（チームを探す）').click(); await page.locator('input[type=checkbox]').check()
+  await click(page, '次へ')
+  await click(page, 'ラグビー')
+  await click(page, '登録する')
+  const u = (await demoDB(page)).users['demo-newcoach']
+  check(u && u.role === 'coach' && u.sports.includes('ラグビー'), '指導者として登録できる（追加した種目も選べる）')
+  check((await text(page)).includes('依頼を受けるための準備'), '準備の案内が出る')
+})
+
+await flow('スワイプの「ひとつ戻す」', async page => {
+  await loginAs(page, base, 'demo-coach')
+  await go(page, '/match')
+  const first = (await page.locator('[aria-label="スワイプして選ぶカード"]').innerText()).split('\n').filter(Boolean).slice(0, 4).join('\n')
+  await page.locator('button[aria-label="見送る"]').click(); await page.waitForTimeout(500)
+  await page.locator('button[aria-label="ひとつ戻す"]').click(); await page.waitForTimeout(500)
+  check((await page.locator('[aria-label="スワイプして選ぶカード"]').innerText()).includes(first), '見送った募集を戻せる')
+})
+
+await flow('直接開いた画面の「戻る」・通知からやりとりへ・二度押し', async page => {
+  await loginAs(page, base, 'demo-admin')
+  await page.goto(base + '#/requests/k3'); await page.reload(); await page.waitForTimeout(800)
+  await page.locator('button[aria-label="戻る"]').click(); await page.waitForTimeout(600)
+  check(page.url().startsWith(base) && hashPath(page) === '/', '直接開いた画面の「戻る」でホームに戻る（アプリの外に出ない）')
+  // 採用ボタンの二度押しで二重に処理されない
+  await go(page, '/requests/k3')
+  const b = page.getByRole('button', { name: '採用する', exact: true })
+  await b.dblclick(); await page.waitForTimeout(1200)
+  const db = await demoDB(page)
+  const msgs = (db.msgs.k3 || []).filter(m => m.from === 'demo-admin')
+  check(kOf(db, 'k3').status === 'active' && msgs.length === 1, `採用の二度押しで二重送信されない（自動メッセージ ${msgs.length}件）`)
+  await switchUser(page, 'c6')
+  await go(page, '/news')
+  const n = page.getByText('やりとりを見る').first()
+  check(await n.count(), '通知に「やりとりを見る」が出る')
+  if (await n.count()) { await n.click(); await page.waitForTimeout(600); check(hashPath(page) === '/match', '通知からやりとりの一覧へ移動できる') }
+})
+
+await browser.close(); close()
+const ng = results.filter(r => !r.ok)
+console.log(`\n確認 ${results.length}件中 失敗 ${ng.length}件`)
+for (const r of ng) console.log(' ✗ ' + r.what)
+process.exit(ng.length ? 1 : 0)

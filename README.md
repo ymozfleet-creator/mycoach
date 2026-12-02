@@ -73,6 +73,8 @@ setup/              Firebase設定（firebase.json が参照する本番用）
 cd web
 npm install
 npm test             # テスト（Vitest）
+npx vite build && npm run e2e   # 画面の自動確認（デモで動かす。Chromeが必要）
+                     #  flows：主要な流れ46項目／crawl：全立場×全画面×全ボタン／wording：文言
 npm run dev          # 開発サーバー
 npx vite build       # ../app に出力（コミットして公開）
 ```
