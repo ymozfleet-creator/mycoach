@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { FEATURES, opsMode } from './features'
 import type { Backend } from './backend'
 import { demoBackend } from './demoBackend'
 import type { Announcement, Club, ClubEvent, Condition, Contract, Fee, Incident, Notice, Player, Profile } from './types'
@@ -107,8 +108,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const from = iso(addDays(today(), -60))
     const us = [
       be.watchClub(clubId, setClub),
-      be.watchEvents(clubId, from, setEvents),
-      be.watchAnnouncements(clubId, setAnn),
+      ...(FEATURES.schedule ? [be.watchEvents(clubId, from, setEvents)] : []),
+      ...(opsMode() ? [be.watchAnnouncements(clubId, setAnn)] : []),
     ]
     return () => us.forEach(u => u())
   }, [be, clubId])
@@ -116,23 +117,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // 運営・指導者は全員分、保護者は自分の家庭の分だけ読む
   const staff = isAdmin || isCoach || isSchool
   useEffect(() => {
-    if (!clubId || !authUser || !club) return
+    if (!clubId || !authUser || !club || !opsMode()) return
     const me = staff ? null : authUser.uid
     const us = [
-      be.watchPlayers(clubId, me, setPlayers),
-      be.watchConditions(clubId, iso(addDays(today(), -35)), isSchool && !isAdmin && !isCoach ? '__none__' : me, setConds),
-      ...(staff ? [be.watchIncidents(clubId, setInc)] : []),
+      ...(FEATURES.members ? [be.watchPlayers(clubId, me, setPlayers)] : []),
+      ...(FEATURES.conditions ? [be.watchConditions(clubId, iso(addDays(today(), -35)), isSchool && !isAdmin && !isCoach ? '__none__' : me, setConds)] : []),
+      ...(staff && FEATURES.safety ? [be.watchIncidents(clubId, setInc)] : []),
     ]
     return () => us.forEach(u => u())
   }, [be, clubId, authUser?.uid, staff, !!club])
 
   useEffect(() => {
-    if (!clubId || !authUser) return
+    if (!clubId || !authUser || !FEATURES.fees) return
     return be.watchFees(clubId, month, authUser.uid, isAdmin, setFees)
   }, [be, clubId, authUser?.uid, isAdmin, month])
 
   useEffect(() => {
-    if (!club) return
+    if (!club || !FEATURES.heat) return
     let alive = true
     const load = () => fetchWeather(club.lat, club.lon).then(h => alive && (setWeather(h), setWeatherError(false))).catch(() => alive && setWeatherError(true))
     load()

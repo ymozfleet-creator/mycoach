@@ -1,6 +1,8 @@
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { HashRouter, NavLink, Route, Routes, useLocation } from 'react-router-dom'
-import { Bell, CalendarDays, Ellipsis, Handshake, House, ShieldCheck, UserRound, Users, Wallet } from 'lucide-react'
+import { Bell, CalendarDays, Ellipsis, Handshake, House, Megaphone, ShieldCheck, UserRound, Users, Wallet } from 'lucide-react'
+import { enabledRoutes, tabsFor, type TabKey } from './lib/nav'
+import { opsMode } from './lib/features'
 import { useApp } from './lib/store'
 import { cx, Skeleton } from './components/ui'
 import Login from './screens/Login'
@@ -33,50 +35,33 @@ const Facilities = lazy(() => import('./screens/Facilities'))
 const Safeguard = lazy(() => import('./screens/Safeguard'))
 const Consult = lazy(() => import('./screens/Safeguard').then(m => ({ default: m.ConsultForm })))
 
+const PAGES: Record<string, ReactNode> = {
+  '/': <Home />, '/schedule': <Schedule />, '/event/:id': <EventDetail />, '/players': <Players />, '/player/:id': <PlayerDetail />,
+  '/fees': <Fees />, '/news': <News />, '/coaches': <Coaches />, '/requests': <Requests />, '/requests/:id': <Thread />, '/menu': <Menu />,
+  '/report': <Report />, '/safety': <Safety />, '/more': <More />, '/jobs': <Jobs />, '/match': <Match />, '/posts': <Posts />,
+  '/coach-profile': <CoachProfile />, '/verify': <Verify />, '/training': <Training />, '/ops': <Ops />, '/earnings': <Earnings />,
+  '/fee-requests': <FeeRequests />, '/facilities': <Facilities />, '/safeguard': <Safeguard />, '/consult': <Consult />,
+}
+
 function Tabs() {
   const { isAdmin, isCoach, isSchool, coachMode, club, notices, contracts, authUser } = useApp()
   const loc = useLocation()
   const unread = notices.filter(n => !n.read).length
   // 自分が返事をする番の依頼・応募の数
   const pending = contracts.filter(k => k.status === 'proposed' && k.by !== authUser?.uid).length
-  const tabs: { to: string; label: string; icon: ReactNode; badge?: number }[] = coachMode && !club
-    ? [
-        { to: '/', label: 'ホーム', icon: <House size={22} /> },
-        { to: '/match', label: 'マッチング', icon: <Handshake size={22} />, badge: pending },
-        { to: '/news', label: 'お知らせ', icon: <Bell size={22} />, badge: unread },
-        { to: '/more', label: 'マイページ', icon: <UserRound size={22} /> },
-      ]
-    : isAdmin
-    ? [
-        { to: '/', label: 'ホーム', icon: <House size={22} /> },
-        { to: '/schedule', label: '予定', icon: <CalendarDays size={22} /> },
-        { to: '/players', label: '会員', icon: <Users size={22} /> },
-        { to: '/fees', label: 'お金', icon: <Wallet size={22} /> },
-        { to: '/more', label: 'その他', icon: <Ellipsis size={22} />, badge: unread },
-      ]
-    : isCoach
-      ? [
-          { to: '/', label: 'ホーム', icon: <House size={22} /> },
-          { to: '/schedule', label: '予定', icon: <CalendarDays size={22} /> },
-          { to: '/players', label: '選手', icon: <Users size={22} /> },
-          { to: '/match', label: 'マッチング', icon: <Handshake size={22} />, badge: pending },
-          { to: '/more', label: 'マイページ', icon: <UserRound size={22} />, badge: unread },
-        ]
-      : isSchool
-        ? [
-            { to: '/', label: 'ホーム', icon: <House size={22} /> },
-            { to: '/schedule', label: '予定', icon: <CalendarDays size={22} /> },
-            { to: '/players', label: '生徒', icon: <Users size={22} /> },
-            { to: '/safety', label: '安全', icon: <ShieldCheck size={22} /> },
-            { to: '/more', label: 'その他', icon: <Ellipsis size={22} />, badge: unread },
-          ]
-      : [
-          { to: '/', label: 'ホーム', icon: <House size={22} /> },
-          { to: '/schedule', label: '予定', icon: <CalendarDays size={22} /> },
-          { to: '/fees', label: '会費', icon: <Wallet size={22} /> },
-          { to: '/news', label: 'お知らせ', icon: <Bell size={22} />, badge: unread },
-          { to: '/more', label: 'マイページ', icon: <UserRound size={22} /> },
-        ]
+  const tabs0 = tabsFor({ isAdmin, coachMode, isCoach, isSchool })
+  const DEF: Record<TabKey, { to: string; label: string; icon: ReactNode; badge?: number }> = {
+    home: { to: '/', label: 'ホーム', icon: <House size={22} /> },
+    match: { to: '/match', label: isAdmin && !opsMode() ? '指導者を探す' : isAdmin ? 'マッチング' : coachMode && !opsMode() ? '募集を探す' : 'マッチング', icon: <Handshake size={22} />, badge: pending },
+    posts: { to: '/posts', label: '募集', icon: <Megaphone size={22} /> },
+    news: { to: '/news', label: 'お知らせ', icon: <Bell size={22} />, badge: unread },
+    more: { to: '/more', label: isAdmin ? 'その他' : 'マイページ', icon: isAdmin ? <Ellipsis size={22} /> : <UserRound size={22} />, badge: tabs0.includes('news') ? undefined : unread },
+    schedule: { to: '/schedule', label: '予定', icon: <CalendarDays size={22} /> },
+    players: { to: '/players', label: isAdmin ? '会員' : isSchool ? '生徒' : '選手', icon: <Users size={22} /> },
+    fees: { to: '/fees', label: isAdmin ? 'お金' : '会費', icon: <Wallet size={22} /> },
+    safety: { to: '/safety', label: '安全', icon: <ShieldCheck size={22} /> },
+  }
+  const tabs = tabs0.map(k => DEF[k])
   return (
     <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl">
       <div className="relative mx-auto grid max-w-lg" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
@@ -115,32 +100,7 @@ function Shell() {
       <main key={loc.pathname} className="mx-auto min-h-[100dvh] max-w-lg animate-up px-4 pb-[calc(env(safe-area-inset-bottom)+96px)]">
         <Suspense fallback={<Loading />}>
           <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/schedule" element={<Schedule />} />
-            <Route path="/event/:id" element={<EventDetail />} />
-            <Route path="/players" element={<Players />} />
-            <Route path="/player/:id" element={<PlayerDetail />} />
-            <Route path="/fees" element={<Fees />} />
-            <Route path="/news" element={<News />} />
-            <Route path="/coaches" element={<Coaches />} />
-            <Route path="/requests" element={<Requests />} />
-            <Route path="/requests/:id" element={<Thread />} />
-            <Route path="/menu" element={<Menu />} />
-            <Route path="/report" element={<Report />} />
-            <Route path="/safety" element={<Safety />} />
-            <Route path="/more" element={<More />} />
-            <Route path="/jobs" element={<Jobs />} />
-            <Route path="/match" element={<Match />} />
-            <Route path="/posts" element={<Posts />} />
-            <Route path="/coach-profile" element={<CoachProfile />} />
-            <Route path="/verify" element={<Verify />} />
-            <Route path="/training" element={<Training />} />
-            <Route path="/ops" element={<Ops />} />
-            <Route path="/earnings" element={<Earnings />} />
-            <Route path="/fee-requests" element={<FeeRequests />} />
-            <Route path="/facilities" element={<Facilities />} />
-            <Route path="/safeguard" element={<Safeguard />} />
-            <Route path="/consult" element={<Consult />} />
+            {enabledRoutes().map(p => <Route key={p} path={p} element={PAGES[p]} />)}
             <Route path="*" element={<Home />} />
           </Routes>
         </Suspense>
