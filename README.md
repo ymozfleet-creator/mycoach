@@ -33,7 +33,7 @@ setup/              Firebase設定（firebase.json が参照する本番用）
 |---|---|
 | チームの運営 | 指導者をスワイプで探して依頼（相性スコア）、募集を出して応募を採用、メッセージ、謝金のカード払い、終了後の評価。チームの種類（地域クラブ／少年団／クラブチーム／社会人チーム／部活動／その他）と運営団体名を設定。チームを追加して切り替え（自治体・運営団体向け） |
 | 指導者 | クラブに所属していなくても登録可。プロフィール→本人確認→安全研修→受取口座。チームの募集を相性順に探して応募、依頼の引き受け、メッセージ、謝金の受け取り |
-| 運営事務局 | 指導者の本人確認の審査（承認・差し戻し）。承認すると身分証の画像は削除され、操作は監査ログに残る |
+| 運営事務局 | 運営コンソール（`/app/#/ops`）：概要（要対応・登録数・マッチング数・お金の合計）／利用者の検索・利用停止と解除／本人確認の審査・通報の対応／取引と支払いの確認／お問い合わせ／監査ログ。返金などお金を動かす操作はStripeの管理画面で行う |
 
 ### 指導者マッチングの流れ
 1. 指導者が登録し、本人確認と安全研修を終える（終わるまでは応募も依頼の受付もできない。Firestoreのルールでも強制）
@@ -76,7 +76,7 @@ cd web
 npm install
 npm test             # テスト（Vitest）
 npx vite build && npm run e2e   # 画面の自動確認（デモで動かす。Chromeが必要）
-                     #  flows：主要な流れ46項目／crawl：全立場×全画面×全ボタン／wording：文言
+                     #  flows：主要な流れ・運営の操作94項目／crawl：全立場×全画面×全ボタン／wording：文言
 npm run dev          # 開発サーバー
 npx vite build       # ../app に出力（コミットして公開）
 ```
@@ -92,5 +92,6 @@ firebase deploy --only functions                            # createFeeCheckout 
 - Firebase Authentication で「メール/パスワード」と「Google」を有効化し、承認済みドメインに `mycoach-c15ae.web.app`（初期設定で登録済み）と独自ドメインを登録
 - Stripe の Webhook（`stripeWebhook`）は既存のものをそのまま使う（会費の支払いも自動で反映）
 - 運営事務局の担当者は、Firebaseコンソールで `users/{担当者のuid}` に `isAdmin: true` を設定（画面からは設定できない）
+- 正式ローンチ前の作業は `setup/SETUP.md` の STEP 13 にまとめてある（順番どおりに行う）
 - Stripe の Connect（Express）を有効にし、Webhook で `checkout.session.completed` と `account.updated` を購読する（シークレット `STRIPE_SECRET_KEY` `STRIPE_WEBHOOK_SECRET` `STRIPE_WEBHOOK_SECRET_CONNECT`）
 - 上記が済むまでは、ログインはできてもクラブ作成・参加がルールで拒否される。その間は「デモで試す」で確認できる
