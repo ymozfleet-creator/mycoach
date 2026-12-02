@@ -209,7 +209,7 @@ function CoachMatch() {
       <div className="mt-3 space-y-3">
         {tab === 'list' ? <ContractBoard /> : (
           <>
-            {!ready && <CoachSetup compact />}
+            {!ready && <CoachSetup line />}
             <FilterBar count={flt.count} total={deck.length} onOpen={() => setFOpen(true)} />
             {posts === null ? <Skeleton className="h-[440px]" /> : (
               <SwipeDeck

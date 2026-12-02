@@ -7,12 +7,13 @@ import type { Role } from '../lib/types'
 import { DOW, uid6 } from '../lib/util'
 import { FEATURES } from '../lib/features'
 import { TEAM_KINDS, cleanOrgName, type TeamKind } from '../lib/teams'
+import { readIntent, clearIntent } from '../lib/intent'
 
 
 export default function Onboarding() {
   const { be, authUser, profile, toast } = useApp()
   const [step, setStep] = useState(profile?.role ? 1 : 0)
-  const [role, setRole] = useState<Role>(profile?.role || (FEATURES.members ? 'member' : 'admin'))
+  const [role, setRole] = useState<Role>(profile?.role || readIntent() || (FEATURES.members ? 'member' : 'admin'))
   const [name, setName] = useState(profile?.name || authUser?.displayName || '')
   const [code, setCode] = useState('')
   const [kids, setKids] = useState([{ name: '', grade: '中学1年' }])
@@ -34,7 +35,8 @@ export default function Onboarding() {
         await be.saveProfile({ uid, name: name.trim(), role, clubIds: profile?.clubIds || [], agreedAt: Date.now() })
         const [lat, lon] = AREAS[club.area]
         await be.createClub({ name: club.name.trim(), sport: club.sport, areaLabel: club.area, lat, lon, venues: [{ name: club.venue.trim(), indoor: club.indoor }], fee: Number(club.fee) || 0, ownerUid: uid, kind: club.kind, ...(cleanOrgName(club.orgName) ? { orgName: cleanOrgName(club.orgName) } : {}) })
-        toast('チームを登録しました。次は指導者を探しましょう')
+        clearIntent(); location.hash = '#/match'
+        toast('チームを登録しました。条件の合う指導者を探しましょう')
       } else {
         if (!code.trim() && role !== 'coach') throw new Error('招待コードを入力してください')
         if (role === 'coach' && !coach.sports.length) throw new Error('指導できる種目を1つ以上選んでください')
@@ -43,7 +45,7 @@ export default function Onboarding() {
           ? { uid, name: name.trim(), role, clubIds: profile?.clubIds || [], agreedAt: Date.now(), sports: coach.sports, days: coach.days, license: coach.license, areaLabel: coach.area, lat, lon, verified: 'none', training: false }
           : role === 'school' ? { uid, name: name.trim(), role, clubIds: profile?.clubIds || [], agreedAt: Date.now(), org: org.trim() }
           : { uid, name: name.trim(), role, clubIds: profile?.clubIds || [], agreedAt: Date.now() })
-        if (role === 'coach' && !code.trim()) { toast('登録しました。本人確認と安全研修を済ませると、チームの募集に応募できます'); return }
+        if (role === 'coach' && !code.trim()) { clearIntent(); location.hash = '#/match'; toast('登録しました。募集を見ながら、応募の準備を進めましょう'); return }
         const clubId = await be.joinClub(code, uid)
         if (role === 'member') {
           // 運営が先に登録した同名の会員がいれば、その会員にご家庭をひも付ける

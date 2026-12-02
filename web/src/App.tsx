@@ -109,6 +109,8 @@ function Loading() {
 
 function Shell() {
   const loc = useLocation()
+  // 画面が変わったら一番上から表示する（登録フォームなど長い画面のスクロール位置を持ち越さない）
+  useEffect(() => { window.scrollTo(0, 0) }, [loc.pathname])
   return (
     <>
       <main key={loc.pathname} className="mx-auto min-h-[100dvh] max-w-lg animate-up px-4 pb-[calc(env(safe-area-inset-bottom)+96px)]">

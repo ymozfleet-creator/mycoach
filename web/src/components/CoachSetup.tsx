@@ -17,13 +17,26 @@ export function coachSteps(p: Profile) {
 /** 指導者として依頼を受けられるか（本人確認と安全研修が必須） */
 export const coachReady = (p?: Profile | null) => !!p && p.verified === 'approved' && !!p.training
 
-export function CoachSetup({ compact }: { compact?: boolean }) {
+export function CoachSetup({ compact, line }: { compact?: boolean; line?: boolean }) {
   const { profile } = useApp()
   const nav = useNavigate()
   if (!profile) return null
   const steps = coachSteps(profile)
   const done = steps.filter(s => s.done).length
   if (compact && done === steps.length) return null
+  // マッチング画面用：1行だけの案内（カードが画面の下に押し出されないように）
+  if (line && !coachReady(profile)) {
+    const next = steps.find(s => !s.done && !s.pending && s.key !== 'payout') || steps.find(s => !s.done && s.key !== 'payout')
+    const need = steps.filter(s => s.key !== 'payout' && !s.done).length
+    return (
+      <button onClick={() => nav(next?.pending ? '/' : next?.to || '/')} className="flex w-full items-center gap-3 rounded-xl2 bg-navy px-4 py-3 text-left text-white shadow-card active:scale-[.99]">
+        <Ring value={(done / steps.length) * 100} size={38} stroke={4} color="#B7F03C" track="rgba(255,255,255,.15)"><span className="text-[11px] font-black">{done}/{steps.length}</span></Ring>
+        <span className="min-w-0 flex-1 text-[12px] leading-snug"><b className="block text-[14px]">応募するには、あと{need}つ</b>{next ? (next.pending ? `${next.title}：事務局で確認中です` : `次は「${next.title}」`) : ''}</span>
+        <ChevronRight size={18} className="opacity-70" />
+      </button>
+    )
+  }
+  if (line) return <CoachSetup compact />
   // 応募できる状態なら、大きなカードは出さず、残りの任意の設定だけを小さく案内する
   if (compact && coachReady(profile)) return (
     <button onClick={() => nav('/coach-profile#payout')} className="flex w-full items-center gap-3 rounded-xl2 bg-white p-3 text-left shadow-card active:scale-[.99]">

@@ -4,6 +4,7 @@ import { Button, Field, inputCls } from '../components/ui'
 import { useApp } from '../lib/store'
 import { DEMO_USERS, demoSignIn, resetDemo } from '../lib/demoBackend'
 import { opsMode } from '../lib/features'
+import { readIntent } from '../lib/intent'
 
 const authMsg = (e: unknown) => {
   const c = (e as { code?: string })?.code || ''
@@ -17,7 +18,9 @@ const authMsg = (e: unknown) => {
 
 export default function Login() {
   const { be, switchMode } = useApp()
-  const [tab, setTab] = useState<'login' | 'signup'>('login')
+  const intent = readIntent()
+  // 紹介ページから「チームの方」「指導者の方」で来た人は、はじめから新規登録を開く
+  const [tab, setTab] = useState<'login' | 'signup'>(intent ? 'signup' : 'login')
   const [email, setEmail] = useState('')
   const [pass, setPass] = useState('')
   const [busy, setBusy] = useState(false)
@@ -79,7 +82,7 @@ export default function Login() {
         <div className="mx-auto max-w-md">
           <div className="mb-5 flex rounded-2xl bg-slate-200/70 p-1">
             {(['login', 'signup'] as const).map(t => (
-              <button key={t} onClick={() => { setTab(t); setErr('') }} className={`h-10 flex-1 rounded-xl text-[14px] font-bold transition ${tab === t ? 'bg-white shadow-sm' : 'text-ink-2'}`}>{t === 'login' ? 'ログイン' : 'はじめて使う'}</button>
+              <button key={t} role="tab" aria-selected={tab === t} onClick={() => { setTab(t); setErr('') }} className={`h-10 flex-1 rounded-xl text-[14px] font-bold transition ${tab === t ? 'bg-white shadow-sm' : 'text-ink-2'}`}>{t === 'login' ? 'ログイン' : 'はじめて使う'}</button>
             ))}
           </div>
           <Field label="メールアドレス"><input className={inputCls} type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" /></Field>

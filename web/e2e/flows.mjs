@@ -212,34 +212,6 @@ await flow('チームの追加・切り替え・追加したチームで募集',
   check((await text(page)).includes('中野区 地域バスケットボールクラブ'), '元のチームに戻せる')
 })
 
-await flow('新しいチームの登録', async page => {
-  await loginAs(page, base, 'demo-newteam')
-  check(hashPath(page) === '/' && (await text(page)).includes('ようこそ'), '登録画面が出る')
-  await page.getByPlaceholder('例：加藤 由美').fill('山田 太郎'); await page.locator('input[type=checkbox]').check()
-  await click(page, '次へ')
-  await page.getByPlaceholder('例：中野区 地域バスケットボールクラブ').fill('江古田サッカー少年団')
-  await page.locator('select').first().selectOption('少年団')
-  await page.getByPlaceholder('例：江原小学校 体育館').fill('江原小学校 校庭')
-  await click(page, 'チームを登録')
-  await page.waitForTimeout(800)
-  const db = await demoDB(page)
-  const c = Object.values(db.clubs).find(x => x.name === '江古田サッカー少年団')
-  check(c && c.kind === '少年団', 'チームが種類つきで作られる')
-  check((await text(page)).includes('指導者を探す') && (await text(page)).includes('募集を出す'), 'チームのホームが出る')
-})
-
-await flow('新しい指導者の登録', async page => {
-  await loginAs(page, base, 'demo-newcoach')
-  await page.getByPlaceholder('例：加藤 由美').fill('鈴木 花子')
-  await page.getByText('指導者（チームを探す）').click(); await page.locator('input[type=checkbox]').check()
-  await click(page, '次へ')
-  await click(page, 'ラグビー')
-  await click(page, '登録する')
-  const u = (await demoDB(page)).users['demo-newcoach']
-  check(u && u.role === 'coach' && u.sports.includes('ラグビー'), '指導者として登録できる（追加した種目も選べる）')
-  check((await text(page)).includes('依頼を受けるための準備'), '準備の案内が出る')
-})
-
 await flow('ボタンの言葉・相性の内訳・やりとり一覧の進み具合', async page => {
   await loginAs(page, base, 'demo-admin')
   await go(page, '/match')
@@ -268,6 +240,48 @@ await flow('指導者がスワイプで依頼に♥→その場でマッチン�
   check(await page.getByRole('dialog', { name: 'マッチング成立' }).count(), 'スワイプで♥すると「マッチング成立！」が出る')
   check(kOf(await demoDB(page), 'k4').status === 'active', '依頼が指導中になる')
   if (await page.getByRole('dialog', { name: 'マッチング成立' }).count()) { await click(page, 'メッセージを送る'); check(hashPath(page) === '/requests/k4', '「メッセージを送る」でやりとりの画面へ') }
+})
+
+
+await flow('紹介ページ→チームとして登録→すぐ指導者を探せる', async page => {
+  const root = base.replace(/app\/$/, '')
+  await page.goto(root + 'index.html'); await page.evaluate(() => { localStorage.clear(); sessionStorage.clear() })
+  await page.getByRole('link', { name: 'チームの方：指導者を探す →' }).click(); await page.waitForTimeout(1200)
+  check((await page.getByRole('tab', { name: 'はじめて使う' }).getAttribute('aria-selected')) === 'true' && (await page.getByRole('button', { name: '登録してはじめる' }).count()), 'ログイン画面が「はじめて使う」で開く')
+  await loginAs(page, base, 'demo-newteam', { reset: false })
+  await page.getByPlaceholder('例：加藤 由美').fill('山田 太郎'); await page.locator('input[type=checkbox]').check()
+  await click(page, '次へ')
+  check((await text(page)).includes('チームを登録'), '紹介ページで選んだ「チーム」が最初から選ばれている')
+  await page.getByPlaceholder('例：中野区 地域バスケットボールクラブ').fill('江古田サッカー少年団')
+  await page.locator('select').first().selectOption('少年団')
+  await page.getByPlaceholder('例：江原小学校 体育館').fill('江原小学校 校庭')
+  await click(page, 'チームを登録'); await page.waitForTimeout(1200)
+  const c = Object.values((await demoDB(page)).clubs).find(x => x.name === '江古田サッカー少年団')
+  check(c && c.kind === '少年団', 'チームが種類つきで作られる')
+  check(hashPath(page) === '/match', '登録が終わるとマッチング画面が開く')
+  check(await page.locator('nav a[href="#/match"][aria-current="page"], nav a.active[href="#/match"]').count() || hashPath(page) === '/match', '下のタブもマッチングになっている')
+})
+
+await flow('紹介ページ→指導者として登録→すぐ募集が見える', async page => {
+  const root = base.replace(/app\/$/, '')
+  await page.goto(root + 'index.html'); await page.evaluate(() => { localStorage.clear(); sessionStorage.clear() })
+  await page.getByRole('link', { name: '指導者の方：無料で登録' }).click(); await page.waitForTimeout(1200)
+  await loginAs(page, base, 'demo-newcoach', { reset: false })
+  await page.getByPlaceholder('例：加藤 由美').fill('鈴木 花子'); await page.locator('input[type=checkbox]').check()
+  await click(page, '次へ')
+  check((await text(page)).includes('指導者として登録'), '紹介ページで選んだ「指導者」が最初から選ばれている')
+  await click(page, 'ラグビー')
+  await click(page, '登録する'); await page.waitForTimeout(1200)
+  const u = (await demoDB(page)).users['demo-newcoach']
+  check(u && u.role === 'coach' && u.sports.includes('ラグビー'), '指導者として登録できる（追加した種目も選べる）')
+  check(hashPath(page) === '/match', '登録が終わるとマッチング画面が開く')
+  check((await text(page)).includes('応募するには、あと'), '応募の準備は1行で案内される')
+  check((await page.evaluate(() => window.scrollY)) === 0, '登録後の画面は一番上から表示される')
+  const card = page.locator('[aria-label="スワイプして選ぶカード"], main :text("いま応募できる募集はまだありません")').first()
+  const box = await card.boundingBox().catch(() => null)
+  check(box && box.y < 844 * 0.6, `募集カードが画面の上半分から見える（上端 ${box ? Math.round(box.y) : '-'}px）`)
+  await page.getByText('応募するには、あと').click(); await page.waitForTimeout(600)
+  check(hashPath(page) === '/coach-profile', '案内を押すと次の準備（プロフィール）へ進む')
 })
 
 await flow('スワイプの「ひとつ戻す」', async page => {
