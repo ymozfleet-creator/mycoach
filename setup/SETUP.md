@@ -231,7 +231,7 @@ github.io は他リポジトリとオリジンを共有するため、専用オ�
 
 ## STEP 11. 自動公開の鍵の登録（2026-12 マッチング特化・必須）
 
-main に push すると Firebase Hosting（https://mycoach-c15ae.web.app/）へ自動で公開されます。そのための鍵がGitHubに未登録だったため、2026-11-15〜16の自動公開はすべて失敗していました。現在は、鍵が未登録なら公開をスキップする設定にしてあります。
+main に push すると Firebase Hosting（https://mycoach-c15ae.web.app/、独自ドメインをつないだ後は https://mycoach-myteam.com/）へ自動で公開されます。そのための鍵がGitHubに未登録だったため、2026-11-15〜16の自動公開はすべて失敗していました。現在は、鍵が未登録なら公開をスキップする設定にしてあります。
 
 1. Firebaseコンソール → プロジェクトの設定（歯車）→「サービスアカウント」→「新しい秘密鍵を生成」でJSONをダウンロード
    （または、パソコンで `firebase init hosting:github` を実行すると、鍵の作成と登録を自動で行えます）
@@ -248,3 +248,18 @@ Firebase Hosting で表示できることを確認したら、GitHub のリポ�
 
 ### 機能スイッチ
 予定・出欠・会費などの機能は `web/src/lib/features.ts` でオフにしています。`true` に戻して `cd web && npx vite build` すると、以前の画面に戻ります（データとルールは残してあります）。
+
+## STEP 12. 独自ドメイン mycoach-myteam.com をつなぐ（2026-12）
+
+コード側（紹介ページ・アプリの正式URL、通知メールのリンク、決済後の戻り先）は mycoach-myteam.com に切り替え済みです。決済の戻り先と、ブラウザからの呼び出しを許可するサイトにも、すでに mycoach-myteam.com と www.mycoach-myteam.com が入っています。
+
+**現在 mycoach-myteam.com には、このリポジトリにない古い版（「部活動・スポーツチーム運営プラットフォーム」）が表示されています。** 次の手順で Firebase Hosting に向け直してください。
+
+1. **ドメインの更新を確認する（最優先）**：ドメイン管理会社の画面で、mycoach-myteam.com の有効期限と自動更新の設定を確認する。2026年9月時点では「自動更新なし・2026/12/27 失効」の方針だったため、使い続けるなら失効前に更新する。失効するとサイトも kanri@mycoach-myteam.com 宛てのメールも止まる
+2. Firebaseコンソール → Hosting →「カスタムドメインを追加」→ `mycoach-myteam.com` を入力
+3. 表示された TXT レコード（所有確認）と A レコードを、ドメイン管理会社のDNS設定に登録する。今の向き先（古い版の配信元）のA／CNAMEレコードは削除する
+4. 同じ画面で `www.mycoach-myteam.com` も追加し、「mycoach-myteam.com へリダイレクト」を選ぶ
+5. 反映を待つ（数分〜最大24時間）。SSL証明書は Firebase が自動で発行する
+6. Firebaseコンソール → Authentication → 設定 →「承認済みドメイン」に `mycoach-myteam.com` と `www.mycoach-myteam.com` を追加する（Googleログインに必要）
+7. 通知メールのリンクを新ドメインにするため、Cloud Functions を再デプロイする：`firebase deploy --only functions`（手順3〜5で新ドメインが表示できるようになってから行う）
+8. https://mycoach-myteam.com/ と https://mycoach-myteam.com/app/ を開いて、新しい紹介ページとアプリが出ることを確認する

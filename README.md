@@ -1,8 +1,10 @@
-# MyCOACH-MyTEAM — 部活動・地域クラブ運営アプリ
+# MyCOACH-MyTEAM — 指導者とチームのマッチング
 
-保護者・生徒／指導者／クラブ運営の全員が、スマホひとつで使える地域クラブ運営アプリ。運営：RELIGHT
+地域クラブ・少年団・クラブチーム・部活動と、本人確認・安全研修を済ませた指導者をつなぐマッチングアプリ。運営：RELIGHT
 
-- 公開URL：https://mycoach-c15ae.web.app/ （紹介ページ）／ `app/`（アプリ）。Firebase Hosting で公開（GitHubのmainにpushすると自動で反映）
+- 公開URL：https://mycoach-myteam.com/ （紹介ページ）／ https://mycoach-myteam.com/app/ （アプリ）
+  - Firebase Hosting で公開（GitHubのmainにpushすると自動で反映）。独自ドメインの接続手順は `setup/SETUP.md` の STEP 12
+  - Firebase の既定URL https://mycoach-c15ae.web.app/ でも同じ内容が表示される（検索エンジンには独自ドメインを正として伝えている）
 - 本番データ：Firebase プロジェクト `mycoach-c15ae`（Auth・Firestore・Cloud Functions）／決済：Stripe
 
 ## 構成

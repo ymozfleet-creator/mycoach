@@ -22,8 +22,8 @@ const STRIPE_WEBHOOK_SECRET_CONNECT = defineSecret('STRIPE_WEBHOOK_SECRET_CONNEC
 const REGION = 'asia-northeast1';       // 東京リージョン
 const PLAYER_FEE_RATE = 0.10;           // 受講者システム利用料（上乗せ・HTML側と揃える）
 const COACH_FEE_RATE = 0.20;            // コーチ事務手数料（控除・HTML側と揃える）
-const APP_URL = 'https://mycoach-c15ae.web.app/mycoach-app.html';
-const MAIL_APP_URL = 'https://mycoach-c15ae.web.app/app/'; // 通知メールのリンク先（新アプリ） // メール内リンク・決済後の戻り先の既定URL
+const APP_URL = 'https://mycoach-myteam.com/mycoach-app.html';
+const MAIL_APP_URL = 'https://mycoach-myteam.com/app/'; // 通知メールのリンク先（新アプリ）。メール内リンク・決済後の戻り先の既定URL
 
 /* 決済・口座設定の戻り先URLは、許可したサイトだけに限定する（外部サイトへの誘導を防ぐ） */
 const ALLOWED_RETURN = ['https://mycoach-c15ae.web.app/', 'https://mycoach-c15ae.firebaseapp.com/', 'https://ymozfleet-creator.github.io/mycoach/', 'https://mycoach-myteam.com/', 'https://www.mycoach-myteam.com/'];
