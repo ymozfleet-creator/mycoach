@@ -49,7 +49,7 @@ export default function Verify() {
             {lic ? <img src={lic} alt="資格の証明" className="max-h-48 w-full object-contain" /> : <span className="flex items-center gap-2 text-[13px] font-bold text-ink-2"><Camera size={20} />登録証・認定証の写真を追加</span>}
           </button>
           <input ref={licInput} type="file" accept="image/*" className="hidden" onChange={async e => { const f = e.target.files?.[0]; if (!f) return; try { setLic(await shrinkImage(f, { max: 1100, maxLen: 450_000 })) } catch (x) { setErr((x as Error).message) } }} />
-          <p className="mb-4 text-[12px] text-ink-3">JSPO公認スポーツ指導者や競技団体のライセンスなど。事務局が確認すると、プロフィールに「資格確認済み」と表示され、クラブから選ばれやすくなります。</p>
+          <p className="mb-4 text-[12px] text-ink-3">JSPO公認スポーツ指導者や競技団体のライセンスなど。事務局が確認すると、プロフィールに「資格確認済み」と表示され、チームから選ばれやすくなります。</p>
           <div className="mb-4 rounded-2xl border border-line p-3">
             <div className="mb-2 text-[13px] font-bold">登録の要件（本人の申告）</div>
             <label className="mb-2 flex items-start gap-3 text-[14px]"><input type="checkbox" className="mt-0.5 h-5 w-5 accent-brand" checked={decl.age} onChange={e => setDecl({ ...decl, age: e.target.checked })} />18歳以上です</label>

@@ -7,7 +7,7 @@ import type { Message, Payment } from '../lib/types'
 import { relTime, yen } from '../lib/util'
 import { contractBadge, initiator } from './Requests'
 
-const PLAYER_RATE = 0.1 // クラブが支払うシステム利用料（Cloud Functions と同じ値）
+const PLAYER_RATE = 0.1 // チームが支払うシステム利用料（Cloud Functions と同じ値）
 const COACH_RATE = 0.2 // 指導者の受取額から差し引く事務手数料（Cloud Functions と同じ値）
 
 export default function Thread() {
@@ -42,11 +42,11 @@ export default function Thread() {
     setBusy(true)
     try {
       await be.setContractStatus(k.id, ok ? 'active' : 'declined')
-      if (ok && meCoach && k.clubCode) await be.joinClub(k.clubCode, authUser.uid) // 依頼を引き受けた指導者がクラブに参加
-      if (ok && !meCoach) await be.addCoach(k.clubId, k.coach) // 応募を採用した運営者が指導者をクラブに加える
-      await say(ok ? (meCoach ? 'お引き受けします。よろしくお願いします。' : 'ぜひお願いします。クラブの予定や選手の情報はアプリから確認できます。') : '今回は見送らせてください。ご連絡ありがとうございました。')
+      if (ok && meCoach && k.clubCode) await be.joinClub(k.clubCode, authUser.uid) // 依頼を引き受けた指導者がチームに参加
+      if (ok && !meCoach) await be.addCoach(k.clubId, k.coach) // 応募を採用した運営者が指導者をチームに加える
+      await say(ok ? (meCoach ? 'お引き受けします。よろしくお願いします。' : 'ぜひお願いします。チームの予定や選手の情報はアプリから確認できます。') : '今回は見送らせてください。ご連絡ありがとうございました。')
       await be.notify(other, `【${k.postId ? '応募' : '依頼'}の結果】「${k.title}」：${ok ? (meCoach ? `${profile.name}さんが引き受けました` : `${k.clubName}に採用されました`) : 'お断りの返事が届きました'}`, 'contract').catch(() => {})
-      toast(ok ? (meCoach ? `${k.clubName}の指導者になりました` : `${k.coachName}さんをクラブの指導者に加えました`) : 'お断りの返事をしました')
+      toast(ok ? (meCoach ? `${k.clubName}の指導者になりました` : `${k.coachName}さんをチームの指導者に加えました`) : 'お断りの返事をしました')
     } catch { toast('処理できませんでした。時間をおいてお試しください') }
     setBusy(false)
   }
@@ -150,7 +150,7 @@ export default function Thread() {
       </Sheet>
       <Sheet open={sheet === 'review'} onClose={() => setSheet('')} title={`${k.coachName}さんの評価`} footer={<Button block size="lg" loading={busy} onClick={review}>評価を送る</Button>}>
         <div className="mb-4 flex justify-center gap-2">{[1, 2, 3, 4, 5].map(n => <button key={n} onClick={() => setRv({ ...rv, rating: n })} aria-label={`${n}点`} className="transition active:scale-90"><Star size={36} className={n <= rv.rating ? 'fill-amber-400 text-amber-400' : 'text-slate-300'} /></button>)}</div>
-        <Field label="コメント（任意）"><textarea className={cx(inputCls, 'min-h-[90px]')} maxLength={500} value={rv.text} onChange={e => setRv({ ...rv, text: e.target.value })} placeholder="ほかのクラブの参考になります" /></Field>
+        <Field label="コメント（任意）"><textarea className={cx(inputCls, 'min-h-[90px]')} maxLength={500} value={rv.text} onChange={e => setRv({ ...rv, text: e.target.value })} placeholder="ほかのチームの参考になります" /></Field>
       </Sheet>
     </div>
   )

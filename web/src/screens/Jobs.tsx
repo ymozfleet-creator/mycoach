@@ -7,7 +7,7 @@ import { coachReady } from '../components/CoachSetup'
 import type { Post } from '../lib/types'
 import { DOW, matchFit, relTime, yen } from '../lib/util'
 
-/** 指導者向け：クラブの募集を探して応募する */
+/** 指導者向け：チームの募集を探して応募する */
 export function JobList() {
   const { be, profile, authUser, contracts, toast } = useApp()
   const nav = useNavigate()
@@ -37,7 +37,7 @@ export function JobList() {
       const id = await be.createContract({ coach: authUser.uid, coachName: profile.name, player: sel.ownerUid, playerName: sel.ownerName, clubId: sel.clubId, clubName: sel.clubName, title: sel.title, fee: Math.max(0, Math.round(form.fee)), message: msg, status: 'proposed', by: authUser.uid, postId: sel.id, at: Date.now() })
       await be.sendMessage(id, { from: authUser.uid, fromName: profile.name, text: msg, at: Date.now() })
       await be.notify(sel.ownerUid, `【応募】${profile.name}さんが「${sel.title}」に応募しました`, 'contract').catch(() => {})
-      setSel(null); toast('応募しました。クラブからの返事をお待ちください'); nav(`/requests/${id}`)
+      setSel(null); toast('応募しました。チームからの返事をお待ちください'); nav(`/requests/${id}`)
     } catch { toast('応募できませんでした。時間をおいてお試しください') }
     setBusy(false)
   }
@@ -93,5 +93,5 @@ export function JobList() {
 }
 
 export default function Jobs() {
-  return <><PageHeader title="クラブの募集" back /><JobList /></>
+  return <><PageHeader title="チームの募集" back /><JobList /></>
 }

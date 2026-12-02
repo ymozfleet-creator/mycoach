@@ -228,3 +228,23 @@ github.io は他リポジトリとオリジンを共有するため、専用オ�
 3. **本番サイトへの反映**：
    - GitHub Pages：コミットで自動反映
    - Firebase Hosting / 独自ドメイン（mycoach-myteam.com）：`firebase deploy --only hosting --project mycoach-c15ae`
+
+## STEP 11. 自動公開の鍵の登録（2026-12 マッチング特化・必須）
+
+main に push すると Firebase Hosting（https://mycoach-c15ae.web.app/）へ自動で公開されます。そのための鍵がGitHubに未登録だったため、2026-11-15〜16の自動公開はすべて失敗していました。現在は、鍵が未登録なら公開をスキップする設定にしてあります。
+
+1. Firebaseコンソール → プロジェクトの設定（歯車）→「サービスアカウント」→「新しい秘密鍵を生成」でJSONをダウンロード
+   （または、パソコンで `firebase init hosting:github` を実行すると、鍵の作成と登録を自動で行えます）
+2. GitHub のリポジトリ `ymozfleet-creator/mycoach` → Settings → Secrets and variables → Actions → New repository secret
+3. Name に `FIREBASE_SERVICE_ACCOUNT_MYCOACH_C15AE`、Secret にJSONの中身をそのまま貼り付けて保存
+4. ダウンロードしたJSONファイルはパソコンから削除する（鍵が漏れると本番を書き換えられるため）
+5. Actions タブの「Deploy to Firebase Hosting」→ 最新の実行 → Re-run で公開されることを確認
+
+### ルールの反映（今回 `kind`／`orgName` の検査を追加）
+`firebase deploy --only firestore:rules` を実行する。反映前にエミュレーターで、許可していない種類（例：「プロ」）のチームが作れないことを確認する。
+
+### GitHub Pages の停止（Firebase Hosting への一本化後）
+Firebase Hosting で表示できることを確認したら、GitHub のリポジトリ → Settings → Pages → Source を「None」にして停止する。
+
+### 機能スイッチ
+予定・出欠・会費などの機能は `web/src/lib/features.ts` でオフにしています。`true` に戻して `cd web && npx vite build` すると、以前の画面に戻ります（データとルールは残してあります）。

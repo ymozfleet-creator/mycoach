@@ -9,7 +9,7 @@ import { DOW, relTime, uid6, yen } from '../lib/util'
 import { AGES, LEVELS, SKILLS } from '../lib/places'
 import { contractBadge } from './Requests'
 
-/** クラブ運営：指導者の募集を出し、応募を確認する */
+/** チーム運営：指導者の募集を出し、応募を確認する */
 export default function Posts() {
   const { be, club, profile, authUser, isAdmin, contracts, toast } = useApp()
   const nav = useNavigate()
@@ -19,7 +19,7 @@ export default function Posts() {
   const [busy, setBusy] = useState(false)
   useEffect(() => (club ? be.watchClubPosts(club.id, setPosts) : undefined), [be, club?.id])
   if (!club || !profile || !authUser) return null
-  if (!isAdmin) return <><PageHeader title="指導者の募集" back /><Empty icon={<Megaphone />} title="募集を出せるのはクラブの運営者です" /></>
+  if (!isAdmin) return <><PageHeader title="指導者の募集" back /><Empty icon={<Megaphone />} title="募集を出せるのはチームの運営者です" /></>
   const create = async () => {
     setBusy(true)
     try {
@@ -74,7 +74,7 @@ export default function Posts() {
         <Field label="求める指導内容" hint="指導者の得意分野と照らし合わせ、相性の高い人から表示します"><div className="flex flex-wrap gap-2">{SKILLS.map(s => <button key={s} onClick={() => setF({ ...f, skills: f.skills.includes(s) ? f.skills.filter(x => x !== s) : [...f.skills, s] })} className={cx('rounded-full border px-3 py-1.5 text-[13px] font-bold transition active:scale-95', f.skills.includes(s) ? 'border-brand bg-brand text-white' : 'border-line bg-white text-ink-2')}>{s}</button>)}</div></Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="対象の年代"><div className="flex flex-wrap gap-1.5">{AGES.map(s => <button key={s} onClick={() => setF({ ...f, ages: f.ages.includes(s) ? f.ages.filter(x => x !== s) : [...f.ages, s] })} className={cx('rounded-full border px-3 py-1.5 text-[13px] font-bold', f.ages.includes(s) ? 'border-brand bg-brand text-white' : 'border-line bg-white text-ink-2')}>{s}</button>)}</div></Field>
-          <Field label="クラブの方針"><select className={inputCls} value={f.level} onChange={e => setF({ ...f, level: e.target.value })}><option value="">指定しない</option>{LEVELS.map(l => <option key={l}>{l}</option>)}</select></Field>
+          <Field label="チームの方針"><select className={inputCls} value={f.level} onChange={e => setF({ ...f, level: e.target.value })}><option value="">指定しない</option>{LEVELS.map(l => <option key={l}>{l}</option>)}</select></Field>
         </div>
         <Field label="詳しい内容"><textarea className={cx(inputCls, 'min-h-[110px]')} maxLength={1000} value={f.note} onChange={e => setF({ ...f, note: e.target.value })} placeholder="参加する子どもの学年・人数、指導してほしい内容、活動場所など" /></Field>
         <p className="text-[12px] text-ink-3">募集は、本人確認と安全研修を終えた指導者だけが応募できます。</p>

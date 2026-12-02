@@ -1,6 +1,7 @@
 # main に push すると Firebase Hosting に自動で公開する
 # 事前に GitHub の Settings → Secrets and variables → Actions に
-# FIREBASE_SERVICE_ACCOUNT_MYCOACH_C15AE を登録しておく（`firebase init hosting:github` を実行すると自動で登録される）
+# FIREBASE_SERVICE_ACCOUNT_MYCOACH_C15AE を登録しておく（手順は setup/SETUP.md「自動公開の鍵の登録」）
+# 鍵が未登録のあいだは、失敗にせず公開をスキップする
 name: Deploy to Firebase Hosting
 on:
   push:
@@ -10,9 +11,16 @@ permissions:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    env:
+      HAS_KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_MYCOACH_C15AE != '' }}
     steps:
+      - name: 鍵が未登録なら公開をスキップ
+        if: env.HAS_KEY != 'true'
+        run: echo "::warning::FIREBASE_SERVICE_ACCOUNT_MYCOACH_C15AE が未登録のため、公開をスキップしました（setup/SETUP.md 参照）"
       - uses: actions/checkout@v4
+        if: env.HAS_KEY == 'true'
       - uses: FirebaseExtended/action-hosting-deploy@v0
+        if: env.HAS_KEY == 'true'
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_MYCOACH_C15AE }}

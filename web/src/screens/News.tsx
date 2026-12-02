@@ -15,7 +15,7 @@ export default function News() {
   return (
     <>
       <PageHeader title="お知らせ" right={isAdmin && <button onClick={() => setCompose(true)} aria-label="お知らせを書く" className="grid h-10 w-10 place-items-center rounded-full bg-navy text-white"><PenLine size={18} /></button>} />
-      <Segmented value={tab} onChange={setTab} options={[{ value: 'club', label: 'クラブから' }, { value: 'me', label: `あなた宛て${unread.length ? `（${unread.length}）` : ''}` }]} />
+      <Segmented value={tab} onChange={setTab} options={[{ value: 'club', label: 'チームから' }, { value: 'me', label: `あなた宛て${unread.length ? `（${unread.length}）` : ''}` }]} />
       <div className="mt-3 space-y-2">
         {tab === 'club' ? (
           announcements.length ? announcements.map(a => (

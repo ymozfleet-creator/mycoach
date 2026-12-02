@@ -3,12 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>MyCOACH-MyTEAM｜地域クラブの運営を、スマホひとつで</title>
-<meta name="description" content="出欠・会費・指導者探し・熱中症の判断を、保護者・指導者・運営・学校が同じアプリで。部活動の地域展開に取り組む地域クラブと自治体のための運営アプリ。初期費用・月額固定費0円。">
-<meta property="og:title" content="MyCOACH-MyTEAM｜地域クラブの運営を、スマホひとつで">
-<meta property="og:description" content="出欠・会費・指導者探し・熱中症の判断を、ひとつのアプリで。">
+<title>MyCOACH-MyTEAM｜指導者と、チームを、つなぐ。</title>
+<meta name="description" content="地域クラブ・少年団・クラブチーム・部活動と、本人確認・安全研修を済ませた指導者をつなぐマッチングサービス。探す・募集する・やりとり・謝金の支払いまでアプリで完結。初期費用・月額固定費0円。">
+<meta property="og:title" content="MyCOACH-MyTEAM｜指導者と、チームを、つなぐ。">
+<meta property="og:description" content="本人確認・安全研修済みの指導者と、地域のチームをつなぐマッチングサービス。">
 <meta property="og:type" content="website">
-<meta property="og:image" content="assets/lp/member.webp">
+<meta property="og:image" content="assets/lp/team_match.webp">
 <meta name="theme-color" content="#0F2A4A">
 <!-- 読み込めるスクリプト・通信先を限定（不正なスクリプトの実行やデータの外部送信を防ぐ） -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://asia-northeast1-mycoach-c15ae.cloudfunctions.net; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
@@ -18,7 +18,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap">
-<link rel="preload" as="image" href="assets/lp/member.webp">
+<link rel="preload" as="image" href="assets/lp/team_match.webp">
 <style>
 :root{--navy:#0F2A4A;--navy2:#0A1E36;--blue:#2563EB;--blue-l:#EAF2FF;--lime:#B7F03C;--orange:#FF8A3D;--red:#E5484D;--green:#10B981;
   --ink:#14202E;--sub:#55657A;--line:#E3E9F1;--bg:#F5F7FB;--r:22px}
@@ -232,13 +232,26 @@ footer a{text-decoration:none;margin-right:14px}footer a:hover{text-decoration:u
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}.chip{opacity:1;transform:none}}
 </style>
+<style>
+/* 2026-12 マッチング特化：入口の分岐 */
+.doors{display:grid;grid-template-columns:1fr 1fr;gap:18px;max-width:1040px;margin:0 auto}
+.door{border-radius:var(--r);padding:34px 30px;background:#fff;border:1px solid var(--line);display:flex;flex-direction:column;gap:14px}
+.door.dk{background:var(--navy);color:#fff;border-color:var(--navy);box-shadow:0 30px 60px rgba(15,42,74,.25)}
+.door .who{font-size:13px;font-weight:900;color:var(--blue)}.door.dk .who{color:var(--lime)}
+.door h3{font-size:clamp(20px,2.4vw,26px);line-height:1.45;font-weight:900}
+.door ul{list-style:none;display:grid;gap:10px;font-size:14px}
+.door li:before{content:"✓";font-weight:900;color:var(--green);margin-right:8px}.door.dk li:before{color:var(--lime)}
+.door .btn{align-self:flex-start;margin-top:auto}
+@media (max-width:980px){.doors{grid-template-columns:1fr}}
+.price.hot:after{content:none}
+</style>
 </head>
 <body>
 <header id="hd">
   <div class="wrap hd">
     <a class="logo" href="#">MyCOACH-<b>MyTEAM</b></a>
-    <nav><ul><li><a href="#ba">できること</a></li><li><a href="#matching">マッチング</a></li><li><a href="#compare">比較</a></li><li><a href="#roles">使う人</a></li><li><a href="#safety">安全</a></li><li><a href="#pricing">料金</a></li><li><a href="#faq">よくある質問</a></li></ul></nav>
-    <div class="hd-r"><a class="login" href="app/">ログイン</a><a class="btn btn-lime" href="#contact">導入のご相談</a></div>
+    <nav><ul><li><a href="#how">しくみ</a></li><li><a href="#doors">チーム・自治体の方</a></li><li><a href="#coach">指導者の方</a></li><li><a href="#safety">安全</a></li><li><a href="#pricing">料金</a></li><li><a href="#faq">よくある質問</a></li></ul></nav>
+    <div class="hd-r"><a class="login" href="app/">ログイン</a><a class="btn btn-lime" href="app/">無料で登録</a></div>
   </div>
 </header>
 
@@ -246,23 +259,23 @@ footer a{text-decoration:none;margin-right:14px}footer a:hover{text-decoration:u
 <section class="hero">
   <div class="wrap hero-grid">
     <div>
-      <span class="pill"><i>2026年度〜</i>部活動の地域展開に</span>
-      <h1><span class="ib">地域クラブの</span><span class="ib">運営を、</span><br><em>スマホひとつ</em>で。</h1>
-      <p class="lead">出欠も、会費も、指導者探しも、熱中症の判断も。保護者・指導者・クラブ運営・学校が、同じアプリでつながります。</p>
+      <span class="pill"><i>マッチング</i>地域のチーム × 指導者</span>
+      <h1><span class="ib">指導者と、</span><span class="ib">チームを、</span><br><em>つなぐ。</em></h1>
+      <p class="lead">指導者が見つからないチームと、教える場を探している指導者。条件の合う相手を探して、やりとりして、謝金の支払いまで。ひとつのアプリで完結します。</p>
       <div class="ctas">
-        <a class="btn btn-lime" href="app/">登録なしでデモを触る →</a>
-        <a class="btn btn-line" href="#contact">導入の相談をする</a>
+        <a class="btn btn-lime" href="app/">チームの方：指導者を探す →</a>
+        <a class="btn btn-line" href="app/">指導者の方：無料で登録</a>
       </div>
-      <div class="assure"><span>初期費用・月額固定費 0円</span><span>本人確認・安全研修済みの指導者</span><span>スマホ・PCどちらでも</span></div>
+      <div class="assure"><span>初期費用・月額固定費 0円</span><span>全員が本人確認・安全研修済み</span><span>謝金は事務局が預かって送金</span></div>
     </div>
     <div class="stage" aria-hidden="true">
-      <div class="phone p2"><img src="assets/lp/admin.webp" alt=""></div>
-      <div class="phone p3"><img src="assets/lp/swipe_coach.webp" alt=""></div>
-      <div class="phone p1"><img src="assets/lp/member.webp" alt=""></div>
-      <div class="chip c1"><span class="ic" style="background:#DCFCE7">✓</span><span>出欠を回答しました<small>11/21（土）通常練習・参加</small></span></div>
-      <div class="chip c2"><span class="ic" style="background:#EAF2FF">🤝</span><span>指導者から応募が届きました<small>本人確認・安全研修 済み</small></span></div>
-      <div class="chip c3"><span class="ic" style="background:#FEF3C7">🌡️</span><span>暑さ指数を自動で表示<small>活動の時間帯ごとに推定</small></span></div>
-      <div class="chip c4"><span class="ic" style="background:#F3E8FF">💳</span><span>会費の支払いが完了<small>未納は自動でお知らせ</small></span></div>
+      <div class="phone p2"><img src="assets/lp/team_home.webp" alt=""></div>
+      <div class="phone p3"><img src="assets/lp/coach_match.webp" alt=""></div>
+      <div class="phone p1"><img src="assets/lp/team_match.webp" alt=""></div>
+      <div class="chip c1"><span class="ic" style="background:#EAF2FF">🤝</span><span>指導者から応募が届きました<small>本人確認・安全研修 済み</small></span></div>
+      <div class="chip c2"><span class="ic" style="background:#DCFCE7">✓</span><span>依頼を引き受けました<small>土曜午前の練習指導</small></span></div>
+      <div class="chip c3"><span class="ic" style="background:#F3E8FF">💳</span><span>謝金の支払いが完了<small>指導の確認後に送金</small></span></div>
+      <div class="chip c4"><span class="ic" style="background:#FEF3C7">⭐</span><span>相性 87<small>距離・曜日・得意分野が一致</small></span></div>
     </div>
   </div>
   <div class="hero-band">
@@ -270,230 +283,117 @@ footer a{text-decoration:none;margin-right:14px}footer a:hover{text-decoration:u
       <div class="stats">
         <div><b data-count="2031" data-plain="1">2031</b><span>年度までに、休日の部活動は原則すべて地域展開をめざす</span></div>
         <div><b>約3割</b><span>2026年度に地域展開する休日の部活動の見込み（38,954部）</span></div>
-        <div><b data-count="1097">1,097</b><span>2026年度に地域展開に取り組む自治体数（スポーツ）</span></div>
+        <div><b>指導者不足</b><span>多くの自治体が、地域の指導者の確保に苦労しています</span></div>
       </div>
-      <p class="src">出典：スポーツ庁・文化庁「部活動改革の取組状況に関する調査」、文部科学省「教育委員会月報」2026年7月号</p>
+      <p class="src">出典：スポーツ庁・文化庁「部活動改革の取組状況に関する調査」、文部科学省「教育委員会月報」2026年7月号、スポーツ庁「部活動の地域展開等について」</p>
     </div>
   </div>
 </section>
 
-<section id="ba" class="sec">
+<section id="how" class="sec">
   <div class="wrap">
-    <div class="head rv">
-      <div class="en">BEFORE / AFTER</div>
-      <h2>先生が担ってきた仕事を、<br><em>アプリが引き受けます。</em></h2>
-      <p>学校から地域へ活動の場が移ると、連絡・集金・指導者探し・安全管理の担い手が必要になります。</p>
-    </div>
-    <div class="ba">
-      <div class="ba-col before rv">
-        <h3>これまで</h3>
-        <div class="ba-row"><span class="k">連絡</span><div><b>LINEと紙で出欠確認</b><span>誰が来るか、当日までわからない</span></div></div>
-        <div class="ba-row"><span class="k">会費</span><div><b>現金で集めてExcelで管理</b><span>未納の催促が気まずい</span></div></div>
-        <div class="ba-row"><span class="k">指導者</span><div><b>知り合いのつてで探す</b><span>経歴も安全面も確かめにくい</span></div></div>
-        <div class="ba-row"><span class="k">暑さ</span><div><b>中止の判断は指導者の感覚</b><span>人によって判断がばらつく</span></div></div>
-        <div class="ba-row"><span class="k">報告</span><div><b>自治体への報告を手作業で</b><span>毎月、記録を集め直す</span></div></div>
-      </div>
-      <div class="ba-col after rv">
-        <h3>MyCOACH-MyTEAM なら</h3>
-        <div class="ba-row"><span class="k">連絡</span><div><b>出欠はワンタップで集計</b><span>未回答の家庭がひと目でわかる</span></div></div>
-        <div class="ba-row"><span class="k">会費</span><div><b>カードで自動決済</b><span>未納は自動でお知らせ。減免も設定できる</span></div></div>
-        <div class="ba-row"><span class="k">指導者</span><div><b>審査済みの指導者とスワイプでマッチング</b><span>写真と相性の理由を見て選べる。本人確認と安全研修が必須</span></div></div>
-        <div class="ba-row"><span class="k">暑さ</span><div><b>暑さ指数で判断をそろえる</b><span>日本スポーツ協会の指針に沿って表示</span></div></div>
-        <div class="ba-row"><span class="k">報告</span><div><b>実績は自動で集計</b><span>活動回数・参加者数・指導時間をCSVで出力</span></div></div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section id="matching" class="sec bg">
-  <div class="wrap">
-    <div class="head rv">
-      <div class="en">MATCHING</div>
-      <h2>指導者探しは、<em>スワイプで。</em></h2>
-      <p>本人確認と安全研修を終えた指導者と地域のクラブを、相性の高い順にカードで表示します。右にスワイプするだけで応募・依頼が届き、お互いが「いいね」なら、その場でマッチング成立です。</p>
-    </div>
+    <div class="head rv"><div class="en">HOW IT WORKS</div><h2>出会いから、<em>支払いまで</em>。</h2><p>電話やメールでの調整、口約束、現金の手渡し。指導者との「つながり方」を、まるごとアプリに置きかえます。</p></div>
     <div class="mt-grid">
-      <div class="mt-phones rv">
-        <figure><div class="phone"><img src="assets/lp/swipe_admin.webp" alt="クラブが指導者をスワイプで選ぶ画面" loading="lazy"></div><figcaption>クラブ側：指導者を選ぶ</figcaption></figure>
-        <figure><div class="phone"><img src="assets/lp/swipe_coach.webp" alt="指導者がクラブの募集をスワイプで選ぶ画面" loading="lazy"></div><figcaption>指導者側：募集を選ぶ</figcaption></figure>
-      </div>
-      <ol class="mt-steps">
-        <li class="rv"><b>写真とプロフィールで選ぶ</b><span>指導者の顔写真・資格・指導歴・評価、クラブの写真と募集内容をカードで確認。</span></li>
-        <li class="rv"><b>「なぜ合うのか」がわかる</b><span>距離・曜日・得意分野・年代・方針から相性を100点満点で計算し、合う点と気をつける点を表示。距離や曜日での絞り込みもできます。</span></li>
-        <li class="rv"><b>お互いの「いいね」で成立</b><span>応募してきた指導者を右にスワイプすれば、その場で成立。間違えても、返事の前なら取り消せます。</span></li>
-        <li class="rv"><b>成立したら、そのまま指導スタート</b><span>指導者はクラブに加わり、予定や選手の状況を共有。謝金はアプリからカードで支払えます。</span></li>
+      <ol class="mt-steps rv">
+        <li><b>探す・募集する</b><span>チームは条件に合う指導者をスワイプで探して依頼。募集を出して応募を待つこともできます。指導者はチームの募集を探して応募します。</span></li>
+        <li><b>相性で絞り込む</b><span>距離・活動曜日・得意な指導・対象の年代・謝金の希望から「相性」を出し、合う順に並べます。</span></li>
+        <li><b>やりとりして決める</b><span>アプリ内のメッセージで条件をすり合わせ。採用・引き受けで、指導者がチームに加わります。</span></li>
+        <li><b>謝金はアプリで支払い</b><span>チームはカードで支払い。謝金は事務局がいったん預かり、指導の確認後に指導者へ送金します。</span></li>
+        <li><b>評価して、次につなぐ</b><span>指導が終わったらチームが評価。評価と指導回数が、指導者の信頼として積み上がります。</span></li>
       </ol>
+      <div class="mt-phones rv">
+        <figure><div class="phone"><img src="assets/lp/team_match.webp" alt="チームが指導者をスワイプで探す画面" loading="lazy"></div><figcaption>チーム：指導者を探す</figcaption></figure>
+        <figure><div class="phone"><img src="assets/lp/coach_match.webp" alt="指導者がチームの募集を探す画面" loading="lazy"></div><figcaption>指導者：募集を探す</figcaption></figure>
+      </div>
     </div>
-    <p class="demo-note">新しい募集が出ると、条件の合う近くの指導者に自動でお知らせが届きます。※画面はデモ用の架空のデータとイラストです。</p>
   </div>
 </section>
 
-<section id="compare" class="sec">
+<section id="doors" class="sec bg">
   <div class="wrap">
-    <div class="head rv">
-      <div class="en">COMPARISON</div>
-      <h2>ほかの方法と、<em>何が違う？</em></h2>
-      <p>都道府県の指導者バンクや、チーム向けの連絡アプリと組み合わせて使われている、いまの運営と比べました。</p>
+    <div class="head rv"><div class="en">FOR TEAMS</div><h2>チームの方へ。<br><em>自治体・運営団体</em>の方へ。</h2><p>1チームからでも、地域の複数のチームをまとめてでも。使い方に合わせて始められます。</p></div>
+    <div class="doors">
+      <div class="door rv">
+        <div class="who">地域クラブ・少年団・クラブチーム・社会人チーム・部活動の方</div>
+        <h3>今日から、指導者を探せます。</h3>
+        <ul>
+          <li>登録はチーム名・種類・種目・活動場所だけ</li>
+          <li>近くの指導者を相性の高い順に表示。スワイプで依頼</li>
+          <li>募集を出して、指導者からの応募を待つこともできる</li>
+          <li>謝金はカードで支払い。現金の受け渡しや振込の手間なし</li>
+        </ul>
+        <a class="btn btn-navy" href="app/">チームを登録する →</a>
+      </div>
+      <div class="door dk rv">
+        <div class="who">自治体・教育委員会・地域クラブ運営団体の方</div>
+        <h3>地域の指導者確保を、まとめて。</h3>
+        <ul>
+          <li>運営する複数のチームを、ひとつのアカウントで切り替えて管理</li>
+          <li>募集に「運営：〇〇」と運営団体名を表示</li>
+          <li>指導者は全員、本人確認・安全研修を修了。日本版DBSの確認期限も記録できる</li>
+          <li>謝金は事務局が預かって送金。支払いの記録はすべてアプリに残る</li>
+        </ul>
+        <a class="btn btn-lime" href="#contact">導入の相談をする →</a>
+      </div>
     </div>
-    <div class="cmp rv">
-      <table>
-        <thead><tr><th></th><th>都道府県などの<br>指導者バンク</th><th>チーム向けの<br>連絡アプリ</th><th class="me">MyCOACH-MyTEAM</th></tr></thead>
-        <tbody>
-          <tr><th>指導者探し</th><td>登録情報を見て照会し、連絡先の提供を受けてから交渉</td><td>—</td><td class="me">相性の高い順にスワイプ。お互いの「いいね」でその場で成立</td></tr>
-          <tr><th>指導者の安全確認</th><td>研修の受講などを登録の要件にしている例がある</td><td>—</td><td class="me">本人確認・安全研修を必須に。資格の証明書も事務局が確認</td></tr>
-          <tr><th>出欠・連絡</th><td>—</td><td>○</td><td class="me">○ きょうだい分もまとめて回答</td></tr>
-          <tr><th>会費・謝金</th><td>—</td><td>有料プランなどで対応する例がある</td><td class="me">カード決済・未納のお知らせ・減免・指導者への振込</td></tr>
-          <tr><th>暑さ・体調の管理</th><td>—</td><td>—</td><td class="me">予定ごとの暑さ指数、練習のやりすぎのお知らせ</td></tr>
-          <tr><th>学校・自治体への報告</th><td>—</td><td>—</td><td class="me">実績報告の自動集計、認定要件の確認、学校の閲覧画面</td></tr>
-        </tbody>
-      </table>
-    </div>
-    <p class="demo-note">※比較は一般的な仕組みの例で、個別のサービスや地域によって異なります。都道府県などの指導者バンクに登録している指導者も、そのままご利用いただけます。</p>
   </div>
 </section>
 
-<section id="roles" class="sec bg">
+<section id="coach" class="sec">
   <div class="wrap">
-    <div class="head rv">
-      <div class="en">FOR EVERYONE</div>
-      <h2>立場ごとに、<em>必要な画面だけ。</em></h2>
-      <p>同じアプリでも、ログインした人の立場に合わせて画面が変わります。</p>
-    </div>
-    <div class="tabs" role="tablist">
-      <button class="tab" role="tab" aria-selected="true" data-t="member">保護者・生徒</button>
-      <button class="tab" role="tab" aria-selected="false" data-t="admin">クラブ運営</button>
-      <button class="tab" role="tab" aria-selected="false" data-t="coach">指導者</button>
-      <button class="tab" role="tab" aria-selected="false" data-t="school">学校・自治体</button>
-    </div>
-    <div class="role" data-r="member">
-      <div>
-        <div class="who">保護者・生徒</div>
-        <h3>次の活動と、やること。<br>開いた瞬間にわかる。</h3>
-        <p class="d">ホーム画面に、次の活動・暑さ指数・出欠・会費がまとまって表示されます。きょうだいの分もまとめて回答できます。</p>
-        <ul class="pts">
-          <li><i>👆</i><div><b>出欠はワンタップ</b><span>参加・未定・欠席を押すだけ。運営に自動で集計されます</span></div></li>
-          <li><i>🌡️</i><div><b>暑さ指数が予定の横に</b><span>活動の時間帯の暑さを予報から推定して表示</span></div></li>
-          <li><i>💳</i><div><b>会費はカードで</b><span>現金の受け渡しが不要。支払い状況もアプリで確認</span></div></li>
-        </ul>
-      </div>
-      <div class="phone"><img src="assets/lp/member.webp" alt="保護者のホーム画面" loading="lazy"></div>
-    </div>
-    <div class="role" data-r="admin" hidden>
-      <div>
-        <div class="who">クラブ運営</div>
-        <h3>「対応が必要なこと」から<br>片づけるだけ。</h3>
-        <p class="d">未納の会費、出欠の未回答、練習負荷が急増している選手、指導者からの返事。今やるべきことだけが並びます。</p>
-        <ul class="pts">
-          <li><i>📋</i><div><b>予定・会員・会費を一か所で</b><span>毎週の予定はまとめて登録。お知らせも一斉に届く</span></div></li>
-          <li><i>📈</i><div><b>練習のやりすぎに先回り</b><span>体調と練習量の記録から、負荷が急に増えた選手を知らせる</span></div></li>
-          <li><i>🧾</i><div><b>実績報告は自動集計</b><span>自治体・学校向けの報告をCSV出力・印刷</span></div></li>
-        </ul>
-      </div>
-      <div class="phone"><img src="assets/lp/admin.webp" alt="クラブ運営のホーム画面" loading="lazy"></div>
-    </div>
-    <div class="role" data-r="coach" hidden>
-      <div>
-        <div class="who">指導者</div>
-        <h3>近くのクラブの募集に、<br>スワイプで応募。</h3>
-        <p class="d">相性の高い順に募集がカードで並びます。採用されるとそのままクラブの指導者として、予定や選手の状況を確認できます。</p>
-        <ul class="pts">
-          <li><i>👉</i><div><b>右にスワイプで応募</b><span>クラブから依頼が届いていれば、その場でマッチング成立</span></div></li>
-          <li><i>🪪</i><div><b>本人確認・安全研修で信頼を</b><span>熱中症・ケガ・ハラスメント防止の研修をアプリで受講</span></div></li>
-          <li><i>💴</i><div><b>謝金はアプリで受け取り</b><span>クラブがカードで支払い、登録した口座に振り込まれる</span></div></li>
-        </ul>
-      </div>
-      <div class="phone"><img src="assets/lp/swipe_coach.webp" alt="指導者が募集をスワイプで選ぶ画面" loading="lazy"></div>
-    </div>
-    <div class="role" data-r="school" hidden>
-      <div>
-        <div class="who">学校・教育委員会・自治体</div>
-        <h3>生徒の地域での活動を、<br>学校からも見守れる。</h3>
-        <p class="d">学校用の招待コードで参加すると、閲覧専用の画面で生徒の参加状況や安全の記録を確認できます。</p>
-        <ul class="pts">
-          <li><i>⭕</i><div><b>参加率と活動回数</b><span>参加が少ない生徒も一覧で把握</span></div></li>
-          <li><i>📅</i><div><b>ガイドラインの確認</b><span>休養日（週2日以上）と活動時間の目安を週ごとにチェック</span></div></li>
-          <li><i>🛟</i><div><b>ケガ・ヒヤリハットの記録</b><span>体調などの個人的な記録は、指導者と保護者だけが閲覧</span></div></li>
-        </ul>
-      </div>
-      <div class="phone"><img src="assets/lp/school.webp" alt="学校向けのホーム画面" loading="lazy"></div>
-    </div>
-    <p class="demo-note">※画面はデモ用の架空のデータです。<a href="app/">デモ</a>では4つの立場すべてを登録なしで操作できます。</p>
-  </div>
-</section>
-
-<section id="safety" class="sec">
-  <div class="wrap">
-    <div class="heat">
+    <div class="role" style="display:grid">
       <div class="rv">
-        <div class="en">HEAT SAFETY</div>
-        <h2>「やるか、やめるか」を、<br><em>指導者の勘にしない。</em></h2>
-        <p style="margin-top:16px;color:var(--sub)">活動場所の気温・湿度・日射・風の予報から、暑さ指数（WBGT）を活動の時間帯ごとに推定。日本スポーツ協会の「熱中症予防運動指針」に沿って、運動の目安を予定の横に表示します。</p>
+        <div class="who">指導者の方へ</div>
+        <h3>あなたの経験を、<br>地域のチームへ。</h3>
+        <p class="d">チームに所属していなくても登録できます。準備が整えば、地域のチームの募集を探して応募したり、チームからの依頼を受けたりできます。</p>
         <ul class="pts">
-          <li><i>🕑</i><div><b>前日のうちに判断できる</b><span>およそ10日先までの予報から推定。時間変更や屋内への切り替えを早めに相談</span></div></li>
-          <li><i>📍</i><div><b>活動場所ごとに計算</b><span>グラウンドと体育館を区別して表示</span></div></li>
+          <li><i>📝</i><span><b>登録は無料</b><span>指導できる種目・曜日・地域を入力するだけ</span></span></li>
+          <li><i>🪪</i><span><b>本人確認と安全研修</b><span>身分証の確認と、アプリ内の研修（確認テストあり）を修了すると応募できます</span></span></li>
+          <li><i>💴</i><span><b>謝金は自動で振り込み</b><span>受取口座を設定すると、指導の確認後に振り込まれます（事務手数料20%）</span></span></li>
+          <li><i>⭐</i><span><b>実績が信頼になる</b><span>評価と指導回数がプロフィールに積み上がり、依頼が届きやすくなります</span></span></li>
         </ul>
+        <div class="ctas"><a class="btn btn-navy" href="app/">指導者として登録する →</a></div>
       </div>
-      <div class="gauge rv" id="gauge">
-        <div class="lbl">例：8月の土曜日 14:00　屋外グラウンド</div>
-        <div class="v"><b data-wbgt="29.4">0.0</b><em>厳重警戒</em></div>
-        <div class="bar"><i id="needle"></i></div>
-        <div class="scale"><span>ほぼ安全</span><span>注意</span><span>警戒</span><span>厳重警戒</span><span>原則中止</span></div>
-        <div class="hrs"><div class="w"><b>26.8</b>10時</div><div class="s"><b>28.3</b>11時</div><div class="s"><b>29.0</b>12時</div><div class="s"><b>29.4</b>13時</div><div class="s"><b>29.4</b>14時</div><div class="w"><b>27.9</b>15時</div></div>
-        <div class="act">⚠️ 激しい運動は中止。10〜20分おきに休憩と水分補給を（日本スポーツ協会の指針）</div>
-      </div>
+      <div class="phone rv"><img src="assets/lp/coach_home.webp" alt="指導者のホーム画面"></div>
     </div>
-    <div class="head rv" style="margin-top:110px">
-      <div class="en">TRUST &amp; SECURITY</div>
-      <h2>子どもが関わるからこそ、<br><em>安全と情報の守り方</em>に基準を。</h2>
-    </div>
+  </div>
+</section>
+
+<section id="safety" class="sec bg">
+  <div class="wrap">
+    <div class="head rv"><div class="en">SAFETY</div><h2>子どもが関わるからこそ、<br><em>安心の仕組み</em>を標準に。</h2></div>
     <div class="trust">
-      <div class="t rv"><div class="ic">🪪</div><h3>指導者は本人確認が必須</h3><p>公的な身分証で本人確認し、安全研修（熱中症・ケガ・ハラスメント防止）を修了した指導者だけが応募・依頼の受付をできます。</p></div>
-      <div class="t rv"><div class="ic">🔐</div><h3>見られる人を厳しく制限</h3><p>子どもの体調の記録は指導者と保護者だけ、会費は運営と保護者だけ。権限はサーバー側で確認し、画面の操作では変えられません。</p></div>
-      <div class="t rv"><div class="ic">💳</div><h3>カード情報を保存しない</h3><p>決済は国際的な安全基準（PCI DSS）に準拠したStripeで処理。カード番号や口座情報はこのサービスに保存されません。</p></div>
-      <div class="t rv"><div class="ic">💬</div><h3>やりとりはアプリの中で</h3><p>指導者との連絡はアプリ内で行い、記録が残ります。研修では、子どもと個人的にSNSで連絡を取らないことを求めています。</p></div>
-      <div class="t rv"><div class="ic">🧾</div><h3>何かあったときに経緯がわかる</h3><p>出欠・練習量・体調・ケガやヒヤリハットを記録。運営と学校が同じ記録を確認できます。</p></div>
-      <div class="t rv"><div class="ic">🛡️</div><h3>通信の暗号化と不正対策</h3><p>通信はすべて暗号化。なりすましや改ざんを防ぐ仕組み、操作回数の制限、審査操作の記録を備えています。</p></div>
+      <div class="t rv"><div class="ic">🪪</div><h3>本人確認</h3><p>公的な身分証を運営事務局が確認。確認が済むまで応募も依頼の受付もできません。確認後、身分証の画像は削除します。</p></div>
+      <div class="t rv"><div class="ic">🎓</div><h3>安全研修</h3><p>暑さ・ケガ・ハラスメント防止などの研修と確認テストの修了を必須にしています。</p></div>
+      <div class="t rv"><div class="ic">🛡️</div><h3>日本版DBSへの備え</h3><p>犯罪事実確認の「確認した日・次回期限」をチームごとに記録。結果そのものは保存しません。</p></div>
+      <div class="t rv"><div class="ic">💳</div><h3>謝金の預かり送金</h3><p>支払いは事務局が預かり、指導の確認後（確認がなくても7日後）に送金。二重送金を防ぐ仕組みつき。</p></div>
+      <div class="t rv"><div class="ic">🚩</div><h3>通報と相談窓口</h3><p>不適切な募集や写真は通報でき、事務局が確認して非表示にします。匿名で使える相談窓口もあります。</p></div>
+      <div class="t rv"><div class="ic">⭐</div><h3>評価</h3><p>指導が終わるたびにチームが評価。1回の指導につき1回だけ、平均はサーバーで集計します。</p></div>
     </div>
   </div>
 </section>
 
-<section class="sec">
+<section id="pricing" class="sec">
   <div class="wrap">
-    <div class="head rv"><div class="en">FLOW</div><h2>小さく始めて、<em>地域に広げる。</em></h2></div>
-    <div class="flow">
-      <div class="step rv"><h3>ご相談</h3><p>地域の状況、種目・クラブ数、いまの困りごとをうかがいます。</p></div>
-      <div class="step rv"><h3>試験導入</h3><p>1〜2クラブで実際に使い、出欠・会費・指導者の募集を試します。</p></div>
-      <div class="step rv"><h3>ルールの設定</h3><p>安全管理の基準、会費と減免、報告の形式を地域に合わせて決めます。</p></div>
-      <div class="step rv"><h3>本導入・拡大</h3><p>域内のクラブへ順に広げ、実績データで効果を確かめます。</p></div>
+    <div class="head rv"><div class="en">PRICE</div><h2>初期費用・月額固定費は<br><em>0円</em>。</h2><p>指導が決まり、謝金を支払ったときだけ手数料がかかります。</p></div>
+    <div class="prices" style="grid-template-columns:repeat(2,1fr);max-width:820px;margin:0 auto">
+      <div class="price rv"><div class="for">チーム・運営団体</div><div class="amt">10%<small>システム利用料</small></div><ul><li>謝金の支払い時に、謝金に上乗せしてお支払い</li><li>登録・検索・募集・メッセージは無料</li><li>複数チームの管理も追加料金なし</li></ul></div>
+      <div class="price hot rv"><div class="for">指導者</div><div class="amt">20%<small>事務手数料</small></div><ul><li>受け取る謝金から差し引き</li><li>登録・本人確認・安全研修は無料</li><li>受取口座の設定で自動振り込み</li></ul></div>
     </div>
+    <p class="note">例：謝金6,000円の指導の場合、チームのお支払いは6,600円、指導者の受け取りは4,800円です。</p>
   </div>
 </section>
 
-<section id="pricing" class="sec bg">
-  <div class="wrap">
-    <div class="head rv"><div class="en">PRICING</div><h2>初期費用・月額固定費は<em>0円</em>。</h2><p>お金が動いたときだけ、手数料をいただきます。</p></div>
-    <div class="prices">
-      <div class="price rv"><div class="for">保護者・生徒・指導者</div><div class="amt">¥0</div>
-        <ul><li>登録・月額料金なし</li><li>出欠・連絡・体調の記録</li><li>暑さ指数の表示</li><li>指導者は、謝金を受け取るときに事務手数料20%</li></ul></div>
-      <div class="price hot rv"><div class="for">地域クラブ運営団体</div><div class="amt">5%<small>会費の集金額</small></div><div class="amt" style="font-size:30px">10%<small>指導者への謝金の支払い時</small></div>
-        <ul><li>会費のカード決済・未納のお知らせ</li><li>指導者の募集・マッチング</li><li>安全管理・実績報告の自動集計</li></ul></div>
-      <div class="price rv"><div class="for">自治体・教育委員会</div><div class="amt" style="font-size:28px">個別にご相談</div>
-        <ul><li>域内の複数クラブをまとめて管理</li><li>指導者の人材バンクとして運用</li><li>報告様式に合わせたデータ出力</li></ul></div>
-    </div>
-  </div>
-</section>
-
-<section id="faq" class="sec">
+<section id="faq" class="sec bg">
   <div class="wrap">
     <div class="head rv"><div class="en">FAQ</div><h2>よくある質問</h2></div>
     <div class="faq rv">
-      <details><summary>まず試してみることはできますか？</summary><p>はい。<a href="app/">デモ</a>で、保護者・指導者・クラブ運営・学校の4つの立場の画面を、登録なしで操作できます。実際の導入も、1〜2クラブの試験導入から始められます。</p></details>
-      <details><summary>どの種目に対応していますか？</summary><p>運動部・スポーツクラブであれば種目を問わず使えます。暑さ指数は屋外の活動だけでなく、体育館での活動にも表示されます。</p></details>
-      <details><summary>暑さ指数（WBGT）はどうやって出していますか？</summary><p>活動場所の気温・湿度・日射量・風速の予報データから、環境省が採用している推定式で計算しています。推定値のため、現地に暑さ指数計がある場合は実測値を優先してください。</p></details>
-      <details><summary>指導者はどのように審査されていますか？</summary><p>公的な身分証による本人確認を運営事務局が行い、さらにアプリ内の安全研修（確認テストあり）の修了を必須にしています。両方が済むまで、クラブへの応募や依頼の受付はできません。</p></details>
+      <details><summary>登録せずに試すことはできますか？</summary><p>はい。<a href="app/">ログイン画面</a>の「登録せずに試す（デモ）」から、チームの運営と指導者の両方の画面を操作できます。</p></details>
+      <details><summary>どんなチームが使えますか？</summary><p>地域クラブ、スポーツ少年団、クラブチーム、社会人チーム、部活動など、指導者を探しているチームであれば種類を問わずお使いいただけます。</p></details>
+      <details><summary>自治体で複数のチームをまとめて使えますか？</summary><p>はい。運営者のアカウントでチームを追加し、切り替えて管理できます。募集には運営団体名を表示できます。導入のご相談は<a href="#contact">こちら</a>からどうぞ。</p></details>
+      <details><summary>指導者はどのように審査されていますか？</summary><p>公的な身分証による本人確認を運営事務局が行い、さらにアプリ内の安全研修（確認テストあり）の修了を必須にしています。両方が済むまで、応募や依頼の受付はできません。</p></details>
+      <details><summary>謝金の支払い方法は？</summary><p>現在はクレジットカードでのお支払いに対応しています。お支払いいただいた謝金は事務局が預かり、指導の確認後に指導者の口座へ送金します。</p></details>
       <details><summary>学校の先生が指導者として登録できますか？</summary><p>できます。兼職兼業の許可を得たうえで、指導者として登録・活動いただけます。</p></details>
-      <details><summary>会費を払うのが難しい家庭への配慮はできますか？</summary><p>運営団体が家庭ごとに会費の減免を設定でき、集金と報告にも自動で反映されます。</p></details>
-      <details><summary>スマホが苦手な保護者でも使えますか？</summary><p>アプリのインストールは不要です。メールアドレスかGoogleアカウントで登録し、クラブから届いた招待コードを入れるだけで始められます。出欠はボタンを1回押すだけです。</p></details>
     </div>
   </div>
 </section>
@@ -503,20 +403,20 @@ footer a{text-decoration:none;margin-right:14px}footer a:hover{text-decoration:u
     <div class="cta rv">
       <div>
         <div class="en" style="color:var(--lime)">CONTACT</div>
-        <h2 style="margin-top:8px"><span class="ib">地域展開の準備、</span><br><span class="ib">まずは</span><span class="ib">話してみませんか。</span></h2>
-        <p>自治体・教育委員会・学校・地域クラブ運営団体の方からのご相談を受け付けています。内容を確認のうえ、担当からご連絡します。</p>
+        <h2 style="margin-top:8px"><span class="ib">指導者の確保、</span><br><span class="ib">まずは</span><span class="ib">話してみませんか。</span></h2>
+        <p>自治体・教育委員会・地域クラブ運営団体・チームの方からのご相談を受け付けています。内容を確認のうえ、担当からご連絡します。</p>
         <div class="ctas"><a class="btn btn-line" href="app/">先にデモを触ってみる →</a></div>
       </div>
       <form id="contactForm" novalidate>
         <div class="row2">
           <div><label for="f-name">お名前</label><input id="f-name" name="name" required maxlength="40" autocomplete="name"></div>
-          <div><label for="f-org">団体名・自治体名</label><input id="f-org" name="org" required maxlength="80" autocomplete="organization"></div>
+          <div><label for="f-org">団体名・チーム名</label><input id="f-org" name="org" required maxlength="80" autocomplete="organization"></div>
         </div>
         <div class="row2">
           <div><label for="f-mail">メールアドレス</label><input id="f-mail" name="email" type="email" required maxlength="120" autocomplete="email"></div>
-          <div><label for="f-role">ご立場</label><select id="f-role" name="role"><option>自治体・教育委員会</option><option>地域クラブ運営団体</option><option>学校</option><option>指導者</option><option>その他</option></select></div>
+          <div><label for="f-role">ご立場</label><select id="f-role" name="role"><option>自治体・教育委員会</option><option>地域クラブ運営団体</option><option>チームの運営</option><option>指導者</option><option>その他</option></select></div>
         </div>
-        <div><label for="f-msg">ご相談内容（任意）</label><textarea id="f-msg" name="msg" rows="4" maxlength="2000" placeholder="対象の種目やクラブ数、困っていることなど"></textarea></div>
+        <div><label for="f-msg">ご相談内容（任意）</label><textarea id="f-msg" name="msg" rows="4" maxlength="2000" placeholder="対象の種目やチーム数、探している指導者の条件など"></textarea></div>
         <div class="hp" aria-hidden="true"><label>この欄は空のままにしてください<input name="website" tabindex="-1" autocomplete="off"></label></div>
         <div class="msg" id="formMsg" role="status"></div>
         <button class="btn btn-lime" type="submit" id="sendBtn">相談内容を送る</button>
@@ -527,7 +427,7 @@ footer a{text-decoration:none;margin-right:14px}footer a:hover{text-decoration:u
 </section>
 </main>
 
-<div class="mcta" id="mcta"><a class="btn btn-navy" href="app/">デモを触る</a><a class="btn btn-lime" href="#contact">導入の相談</a></div>
+<div class="mcta" id="mcta"><a class="btn btn-navy" href="app/">指導者を探す</a><a class="btn btn-lime" href="app/">指導者として登録</a></div>
 <footer>
   <div class="wrap ft">
     <div><b style="color:var(--ink)">MyCOACH-MyTEAM</b>　運営：RELIGHT<br><a href="app/">ログイン</a><a href="mycoach-app.html">個人レッスンのマッチング（旧MyCOACH）</a><a href="legal.html#terms">利用規約</a><a href="legal.html#privacy">プライバシーポリシー</a><a href="legal.html#tokushoho">特定商取引法に基づく表記</a></div>

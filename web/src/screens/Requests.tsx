@@ -7,7 +7,7 @@ import type { Contract } from '../lib/types'
 import { relTime, yen } from '../lib/util'
 import { JobList } from './Jobs'
 
-/** 依頼・応募を出した人（古いデータは依頼したクラブ側） */
+/** 依頼・応募を出した人（古いデータは依頼したチーム側） */
 export const initiator = (k: Contract) => k.by || k.player
 
 export const contractBadge = (k: Contract, me?: string) =>
@@ -46,7 +46,7 @@ function RequestsLegacy() {
           )
         })}
       </div>
-    ) : <Empty icon={<Handshake />} title="やりとりはまだありません" text={isAdmin ? '募集を出すか、指導者を探して依頼できます' : '募集に応募するか、クラブから依頼が届くとここに表示されます'} />
+    ) : <Empty icon={<Handshake />} title="やりとりはまだありません" text={isAdmin ? '募集を出すか、指導者を探して依頼できます' : '募集に応募するか、チームから依頼が届くとここに表示されます'} />
   )
   if (isAdmin) return (
     <>

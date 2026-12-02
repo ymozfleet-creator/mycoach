@@ -41,14 +41,14 @@ export default function CoachProfile() {
   const toggle = <T,>(a: T[], v: T) => (a.includes(v) ? a.filter(x => x !== v) : [...a, v])
   return (
     <>
-      <PageHeader title="指導者プロフィール" back sub="クラブが指導者を探すときに表示されます" />
+      <PageHeader title="指導者プロフィール" back sub="チームが指導者を探すときに表示されます" />
       <Card>
-        <PhotoPicker round label="プロフィール写真" value={f.photo} onChange={v => setF({ ...f, photo: v })} hint="顔がはっきりわかる、あなた本人の写真を選んでください。写真があるとクラブからの依頼が届きやすくなります。お子さまや他の人が写った写真は使えません。" />
+        <PhotoPicker round label="プロフィール写真" value={f.photo} onChange={v => setF({ ...f, photo: v })} hint="顔がはっきりわかる、あなた本人の写真を選んでください。写真があるとチームからの依頼が届きやすくなります。お子さまや他の人が写った写真は使えません。" />
         <Field label="お名前"><input className={inputCls} value={f.name} maxLength={40} onChange={e => setF({ ...f, name: e.target.value })} /></Field>
         <Field label="指導できる種目"><div className="flex flex-wrap gap-2">{SPORTS.map(s => <button key={s} onClick={() => setF({ ...f, sports: toggle(f.sports, s) })} className={cx('rounded-full border px-3 py-1.5 text-[13px] font-bold transition active:scale-95', f.sports.includes(s) ? 'border-brand bg-brand text-white' : 'border-line bg-white text-ink-2')}>{s}</button>)}</div></Field>
-        <Field label="活動できる地域" hint="クラブの活動場所からの距離を計算するのに使います"><select className={inputCls} value={f.area} onChange={e => setF({ ...f, area: e.target.value })}>{Object.keys(AREAS).map(a => <option key={a}>{a}</option>)}</select></Field>
+        <Field label="活動できる地域" hint="チームの活動場所からの距離を計算するのに使います"><select className={inputCls} value={f.area} onChange={e => setF({ ...f, area: e.target.value })}>{Object.keys(AREAS).map(a => <option key={a}>{a}</option>)}</select></Field>
         <Field label="指導できる曜日"><div className="flex gap-1.5">{[1, 2, 3, 4, 5, 6, 0].map(d => <button key={d} onClick={() => setF({ ...f, days: toggle(f.days, d) })} className={cx('h-10 flex-1 rounded-xl border text-[14px] font-bold transition active:scale-95', f.days.includes(d) ? 'border-brand bg-brand text-white' : 'border-line bg-white text-ink-2')}>{DOW[d]}</button>)}</div></Field>
-        <Field label="得意な指導（いくつでも）" hint="クラブが求める指導内容と照らし合わせて、相性を計算します"><div className="flex flex-wrap gap-2">{SKILLS.map(s => <button key={s} onClick={() => setF({ ...f, skills: toggle(f.skills, s) })} className={cx('rounded-full border px-3 py-1.5 text-[13px] font-bold transition active:scale-95', f.skills.includes(s) ? 'border-brand bg-brand text-white' : 'border-line bg-white text-ink-2')}>{s}</button>)}</div></Field>
+        <Field label="得意な指導（いくつでも）" hint="チームが求める指導内容と照らし合わせて、相性を計算します"><div className="flex flex-wrap gap-2">{SKILLS.map(s => <button key={s} onClick={() => setF({ ...f, skills: toggle(f.skills, s) })} className={cx('rounded-full border px-3 py-1.5 text-[13px] font-bold transition active:scale-95', f.skills.includes(s) ? 'border-brand bg-brand text-white' : 'border-line bg-white text-ink-2')}>{s}</button>)}</div></Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="指導したい年代"><div className="flex flex-wrap gap-1.5">{AGES.map(s => <button key={s} onClick={() => setF({ ...f, ages: toggle(f.ages, s) })} className={cx('rounded-full border px-3 py-1.5 text-[13px] font-bold transition active:scale-95', f.ages.includes(s) ? 'border-brand bg-brand text-white' : 'border-line bg-white text-ink-2')}>{s}</button>)}</div></Field>
           <Field label="指導歴（年）"><input type="number" inputMode="numeric" min={0} max={60} className={inputCls} value={f.years} onChange={e => setF({ ...f, years: Number(e.target.value) })} /></Field>
@@ -73,7 +73,7 @@ export default function CoachProfile() {
             {profile.stripeChargesEnabled ? <Badge tone="ok">設定済み</Badge> : profile.stripeAccountId ? <Badge tone="warn">手続き中</Badge> : <Badge tone="none">未設定</Badge>}
           </div>
           <div className="mt-3 rounded-2xl bg-canvas p-3 text-[12px] leading-relaxed text-ink-2">
-            クラブがカードで謝金を支払うと、謝金から事務手数料20%を差し引いた額が振り込まれます。<br />例：謝金 {yen(6000)} → 受取 {yen(4800)}
+            チームがカードで謝金を支払うと、謝金から事務手数料20%を差し引いた額が振り込まれます。<br />例：謝金 {yen(6000)} → 受取 {yen(4800)}
           </div>
           {!profile.stripeChargesEnabled && <Button block variant="soft" className="mt-3" loading={payBusy} onClick={payout}>{profile.stripeAccountId ? '手続きを続ける' : '受取口座を設定する'}<ExternalLink size={16} /></Button>}
         </Card>

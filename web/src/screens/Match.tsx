@@ -27,8 +27,8 @@ function HowItWorks({ coach }: { coach: boolean }) {
   const toggle = () => { setOpen(!open); try { localStorage.setItem(key, '1') } catch { /* noop */ } }
   void key
   const steps = coach
-    ? [['右にスワイプ', 'いいと思った募集に、そのまま応募できます'], ['クラブも「いいね」で成立', 'クラブから依頼が届いている場合は、その場でマッチング成立'], ['成立したら指導スタート', '予定や選手の状況がアプリで見られ、謝金もアプリで受け取れます']]
-    : [['右にスワイプ', '本人確認と安全研修を終えた指導者に、そのまま依頼を送れます'], ['指導者も「いいね」で成立', 'あなたのクラブに応募している指導者なら、その場でマッチング成立'], ['成立したらクラブの指導者に', '予定・出欠・選手の状況を共有。謝金はアプリからカードで支払えます']]
+    ? [['右にスワイプ', 'いいと思った募集に、そのまま応募できます'], ['チームも「いいね」で成立', 'チームから依頼が届いている場合は、その場でマッチング成立'], ['成立したら指導スタート', '予定や選手の状況がアプリで見られ、謝金もアプリで受け取れます']]
+    : [['右にスワイプ', '本人確認と安全研修を終えた指導者に、そのまま依頼を送れます'], ['指導者も「いいね」で成立', 'あなたのチームに応募している指導者なら、その場でマッチング成立'], ['成立したらチームの指導者に', '予定・出欠・選手の状況を共有。謝金はアプリからカードで支払えます']]
   return (
     <Card className="!p-0 overflow-hidden">
       <button onClick={toggle} className="flex w-full items-center gap-2 px-4 py-3 text-left">
@@ -82,7 +82,7 @@ export function ContractBoard() {
   const groups: { key: string; title: string; hint: string; list: Contract[] }[] = [
     { key: 'todo', title: '返事が必要', hint: '相手があなたの返事を待っています', list: contracts.filter(k => k.status === 'proposed' && initiator(k) !== me) },
     { key: 'wait', title: '相手の返事待ち', hint: '相手が返事をするとお知らせします', list: contracts.filter(k => k.status === 'proposed' && initiator(k) === me) },
-    { key: 'active', title: isAdmin ? '指導中の指導者' : '指導中のクラブ', hint: '', list: contracts.filter(k => k.status === 'active') },
+    { key: 'active', title: isAdmin ? '指導中の指導者' : '指導中のチーム', hint: '', list: contracts.filter(k => k.status === 'active') },
     { key: 'done', title: '終了・お断り', hint: '', list: contracts.filter(k => ['completed', 'declined', 'withdrawn'].includes(k.status)) },
   ]
   if (!contracts.length) return <Empty icon={<Handshake />} title="やりとりはまだありません" text="「スワイプで探す」から、気になる相手にいいねを送りましょう" />
@@ -99,7 +99,7 @@ export function ContractBoard() {
                 <Card key={k.id} onClick={() => nav(`/requests/${k.id}`)} style={stagger(i)} className={cx('flex animate-up items-center gap-3', g.key === 'todo' && 'ring-2 ring-red-200')}>
                   <Avatar name={other} size={44} />
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5"><span className="truncate font-bold">{other}</span><span className="shrink-0 text-[11px] text-ink-3">{initiator(k) === me ? (meCoach ? 'あなたが応募' : 'あなたが依頼') : meCoach ? 'クラブから依頼' : '指導者から応募'}</span></div>
+                    <div className="flex items-center gap-1.5"><span className="truncate font-bold">{other}</span><span className="shrink-0 text-[11px] text-ink-3">{initiator(k) === me ? (meCoach ? 'あなたが応募' : 'あなたが依頼') : meCoach ? 'チームから依頼' : '指導者から応募'}</span></div>
                     <div className="truncate text-[13px] text-ink-2">{k.title}・1回 {yen(k.fee)}</div>
                     <div className="mt-1 flex items-center gap-2">{contractBadge(k, me)}<span className="text-[11px] text-ink-3">{relTime(k.at)}</span></div>
                   </div>
@@ -161,7 +161,7 @@ function Reasons({ m }: { m: MatchResult }) {
 
 const Chip = ({ icon, children }: { icon: ReactNode; children: ReactNode }) => <span className="flex items-center gap-1 rounded-full bg-canvas px-2.5 py-1 text-[12px] font-bold text-ink-2">{icon}{children}</span>
 
-/* ================= 指導者：クラブの募集をスワイプ ================= */
+/* ================= 指導者：チームの募集をスワイプ ================= */
 function CoachMatch() {
   const { be, profile, authUser, contracts, toast } = useApp()
   const nav = useNavigate()
@@ -179,7 +179,7 @@ function CoachMatch() {
   const ready = coachReady(profile)
   const deck = useMemo(() => {
     if (!posts || !profile) return []
-    // 自分が応募済み・成立済みの募集は出さない（クラブから届いた依頼は、カードに「依頼が届いています」と出して残す）
+    // 自分が応募済み・成立済みの募集は出さない（チームから届いた依頼は、カードに「依頼が届いています」と出して残す）
     const taken = new Set(contracts.filter(k => k.coach === me && (k.status === 'active' || (k.status === 'proposed' && initiator(k) === me))).map(k => k.postId || '').filter(Boolean))
     return posts
       .filter(p => p.ownerUid !== me && !profile.clubIds.includes(p.clubId) && !passed.ids.includes(p.id) && !taken.has(p.id))
@@ -197,7 +197,7 @@ function CoachMatch() {
   const like = async (p: (typeof deck)[number]) => {
     if (!ready) { toast('本人確認と安全研修が終わると応募できます'); return }
     try {
-      if (p.offer) { // クラブから依頼が届いている → その場で成立
+      if (p.offer) { // チームから依頼が届いている → その場で成立
         await be.setContractStatus(p.offer.id, 'active')
         if (p.offer.clubCode) await be.joinClub(p.offer.clubCode, me)
         await be.sendMessage(p.offer.id, { from: me, fromName: profile.name, text: 'お引き受けします。よろしくお願いします。', at: Date.now() })
@@ -223,7 +223,7 @@ function CoachMatch() {
 
   return (
     <>
-      <PageHeader title="マッチング" sub="クラブの募集を探す" />
+      <PageHeader title="マッチング" sub="チームの募集を探す" />
       <Segmented value={tab} onChange={v => setSp({ tab: v }, { replace: true })} options={[{ value: 'swipe', label: 'スワイプで探す' }, { value: 'list', label: `やりとり${waiting ? `（${waiting}）` : ''}` }]} />
       <div className="mt-3 space-y-3">
         {tab === 'list' ? <ContractBoard /> : (
@@ -247,7 +247,7 @@ function CoachMatch() {
                     <div className={cx('relative bg-gradient-to-br from-navy to-brand px-5 pb-5 pt-6 text-white', safePhoto(p.photo) && 'flex min-h-[180px] flex-col justify-end')}>
                       {safePhoto(p.photo) && <><img src={p.photo} alt="" className="absolute inset-0 h-full w-full object-cover" /><div className="absolute inset-0 bg-gradient-to-t from-navy via-navy/70 to-navy/20" /></>}
                       <div className="relative">
-                      {p.offer ? <div className="mb-2 mr-16 inline-flex items-center gap-1 rounded-full bg-lime px-3 py-1 text-[12px] font-black text-navy"><Heart size={13} fill="currentColor" />このクラブから依頼が届いています</div> : p.isNew ? <div className="mb-2 inline-flex rounded-full bg-white/20 px-3 py-1 text-[12px] font-black">NEW 新着の募集</div> : null}
+                      {p.offer ? <div className="mb-2 mr-16 inline-flex items-center gap-1 rounded-full bg-lime px-3 py-1 text-[12px] font-black text-navy"><Heart size={13} fill="currentColor" />このチームから依頼が届いています</div> : p.isNew ? <div className="mb-2 inline-flex rounded-full bg-white/20 px-3 py-1 text-[12px] font-black">NEW 新着の募集</div> : null}
                       <div className="text-[13px] font-bold opacity-80">{p.clubName}{p.clubKind && p.clubKind !== 'その他' ? `・${p.clubKind}` : ''}</div>
                       <div className="mt-1 pr-16 text-[22px] font-black leading-snug">{p.title}</div>
                       </div>
@@ -281,7 +281,7 @@ function CoachMatch() {
   )
 }
 
-/* ================= クラブ運営：指導者をスワイプ ================= */
+/* ================= チーム運営：指導者をスワイプ ================= */
 type Cand = Profile & { id: string; m: MatchResult; app?: Contract }
 function ClubMatch() {
   const { be, club, profile, authUser, contracts, events, toast } = useApp()
@@ -305,7 +305,7 @@ function ClubMatch() {
     return Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([d]) => +d)
   }, [events])
   const mine = contracts.filter(k => club && k.clubId === club.id)
-  // 求める条件：募集が出ていればその条件、なければクラブの活動日から
+  // 求める条件：募集が出ていればその条件、なければチームの活動日から
   const need = useMemo(() => {
     const op = posts.find(p => p.status === 'open')
     return club ? { lat: club.lat, lon: club.lon, sport: club.sport, days: op?.days || clubDays, skills: op?.skills, ages: op?.ages, level: op?.level, fee: op?.fee } : { lat: 0, lon: 0, sport: '', days: [] }
@@ -332,7 +332,7 @@ function ClubMatch() {
       if (c.app) { // 指導者から応募が届いている → その場で成立
         await be.setContractStatus(c.app.id, 'active')
         await be.addCoach(club.id, c.uid)
-        await be.sendMessage(c.app.id, { from: me, fromName: profile.name, text: 'ぜひお願いします。クラブの予定や選手の情報はアプリから確認できます。', at: Date.now() })
+        await be.sendMessage(c.app.id, { from: me, fromName: profile.name, text: 'ぜひお願いします。チームの予定や選手の情報はアプリから確認できます。', at: Date.now() })
         await be.notify(c.uid, `【マッチング成立】${club.name}に採用されました`, 'contract').catch(() => {})
         setMatched({ name: c.name, id: c.app.id, photo: c.photo }); setLast(null)
         return
@@ -392,7 +392,7 @@ function ClubMatch() {
                       <div className="rounded-full ring-4 ring-white/30"><Avatar name={c.name} size={c.photo ? 76 : 60} photo={c.photo} /></div>
                       <div className="mt-1.5 text-[21px] font-black">{c.name}</div>
                       <div className="text-[13px] opacity-80">{(c.sports || []).join('・')}・{c.areaLabel}</div>
-                      {c.app && <div className="mt-2 inline-flex items-center gap-1 rounded-full bg-lime px-3 py-1 text-[12px] font-black text-navy"><Heart size={13} fill="currentColor" />あなたのクラブに応募しています</div>}
+                      {c.app && <div className="mt-2 inline-flex items-center gap-1 rounded-full bg-lime px-3 py-1 text-[12px] font-black text-navy"><Heart size={13} fill="currentColor" />あなたのチームに応募しています</div>}
                       <div className="absolute right-4 top-5 rounded-full bg-white p-1"><Ring value={c.m.score} size={56} stroke={6}><div className="text-center leading-none text-ink"><div className="text-[16px] font-black">{c.m.score}</div><div className="text-[9px] text-ink-3">相性</div></div></Ring></div>
                     </div>
                     <div className="flex-1 space-y-2.5 overflow-hidden px-5 py-4">
@@ -423,7 +423,7 @@ function ClubMatch() {
         {info && <><div className="text-[13px] text-ink-2">{(info.sports || []).join('・')}／{info.areaLabel}／{km(club.lat, club.lon, info.lat ?? club.lat, info.lon ?? club.lon).toFixed(1)}km</div>{info.license && <p className="mt-2 text-[14px] font-bold">{info.license}</p>}<p className="mt-3 whitespace-pre-wrap text-[14px] leading-relaxed">{info.bio || '自己紹介はまだありません。'}</p><p className="mt-4 text-[12px] text-ink-3">カードを右にスワイプすると、{openPost ? `募集「${openPost.title}」の条件で` : ''}依頼を送れます。送ったあとはメッセージで条件を相談できます。</p><div className="mt-3 text-right"><ReportButton type="user" id={info.uid} name={info.name} /></div></>}
       </Sheet>
       <FilterSheet open={fOpen} onClose={() => setFOpen(false)} f={flt.f} save={flt.save} coach={false} />
-      {matched && <MatchModal a={club.name} aPhoto={club.photo} b={matched.name} bPhoto={matched.photo} sub={`${matched.name}さんがクラブの指導者になりました`} onChat={() => nav(`/requests/${matched.id}`)} onClose={() => setMatched(null)} />}
+      {matched && <MatchModal a={club.name} aPhoto={club.photo} b={matched.name} bPhoto={matched.photo} sub={`${matched.name}さんがチームの指導者になりました`} onChat={() => nav(`/requests/${matched.id}`)} onClose={() => setMatched(null)} />}
     </>
   )
 }
@@ -432,5 +432,5 @@ export default function Match() {
   const { isAdmin, coachMode } = useApp()
   if (isAdmin) return <ClubMatch />
   if (coachMode) return <CoachMatch />
-  return <><PageHeader title="マッチング" /><Empty icon={<Handshake />} title="マッチングはクラブの運営者と指導者が使えます" /></>
+  return <><PageHeader title="マッチング" /><Empty icon={<Handshake />} title="マッチングはチームの運営者と指導者が使えます" /></>
 }

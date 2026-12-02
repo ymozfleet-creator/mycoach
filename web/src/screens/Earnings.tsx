@@ -28,15 +28,15 @@ export default function Earnings() {
   }
   return (
     <>
-      <PageHeader title="謝金の記録" back sub={asCoach ? '受け取った謝金と、送金待ちの謝金' : 'クラブが支払った謝金'} />
+      <PageHeader title="謝金の記録" back sub={asCoach ? '受け取った謝金と、送金待ちの謝金' : 'チームが支払った謝金'} />
       <div className="mb-3 flex gap-2">{[year - 1, year].map(y => <button key={y} onClick={() => setYear(y)} className={`h-9 rounded-full px-4 text-[13px] font-bold ${y === year ? 'bg-navy text-white' : 'border border-line bg-white text-ink-2'}`}>{y}年</button>)}</div>
       <div className="grid grid-cols-2 gap-3">
         <Card><div className="text-[12px] text-ink-2">{asCoach ? `${year}年の受取（送金済み）` : `${year}年の支払い`}</div><div className="mt-1 text-[22px] font-black tabular-nums">{yen(asCoach ? sum(rows.filter(p => p.released !== false), 'net') : sum(rows, 'amount'))}</div></Card>
         <Card><div className="text-[12px] text-ink-2">{asCoach ? '送金待ち（預かり中）' : '指導の確認待ち'}</div><div className="mt-1 text-[22px] font-black tabular-nums text-amber-600">{yen(sum(held, asCoach ? 'net' : 'amount'))}</div></Card>
       </div>
-      {asCoach && <p className="mt-2 px-1 text-[12px] leading-relaxed text-ink-3">謝金はクラブが支払ったあと事務局が預かり、指導の確認後（確認がなくても7日後）に送金されます。受取額は手数料を差し引いた金額です。確定申告にはCSVをお使いください。</p>}
+      {asCoach && <p className="mt-2 px-1 text-[12px] leading-relaxed text-ink-3">謝金はチームが支払ったあと事務局が預かり、指導の確認後（確認がなくても7日後）に送金されます。受取額は手数料を差し引いた金額です。確定申告にはCSVをお使いください。</p>}
       <Section title="明細" action={rows.length ? <button onClick={csv} className="flex items-center gap-1 text-[13px] font-bold text-brand"><Download size={15} />CSV</button> : undefined}>
-        {list !== null && rows.length === 0 ? <Empty icon={<Wallet size={28} />} title="まだ記録はありません" text={asCoach ? 'クラブから謝金が支払われると、ここに表示されます。' : '指導者に謝金を支払うと、ここに表示されます。'} /> : (
+        {list !== null && rows.length === 0 ? <Empty icon={<Wallet size={28} />} title="まだ記録はありません" text={asCoach ? 'チームから謝金が支払われると、ここに表示されます。' : '指導者に謝金を支払うと、ここに表示されます。'} /> : (
           <Card className="divide-y divide-line !py-0">
             {rows.map(p => (
               <div key={p.id} className="flex items-center justify-between gap-3 py-3">

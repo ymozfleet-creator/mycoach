@@ -38,7 +38,7 @@ export default function Coaches() {
     if (!sel) return
     setBusy(true)
     try {
-      // 依頼ごとに専用の招待コードを発行（クラブ共通の指導者コードを相手に渡さない）
+      // 依頼ごとに専用の招待コードを発行（チーム共通の指導者コードを相手に渡さない）
       const code = await be.createCoachInvite(club.id)
       const msg = req.message.trim().slice(0, 1000)
       const id = await be.createContract({ coach: sel.uid, coachName: sel.name, player: authUser.uid, playerName: profile.name, clubId: club.id, clubName: club.name, clubCode: code, title: req.title.trim().slice(0, 60), fee: Math.max(0, Math.round(Number(req.fee))), message: msg, status: 'proposed', by: authUser.uid, at: Date.now() })
