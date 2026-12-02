@@ -52,13 +52,20 @@ export default function Login() {
         <div className="pointer-events-none absolute -bottom-32 -left-20 h-72 w-72 rounded-full bg-lime opacity-10 blur-3xl" />
         <div className="relative mx-auto max-w-md">
           <div className="text-[15px] font-black tracking-wide">My<span className="text-lime">COACH</span>-My<span className="text-lime">TEAM</span></div>
-          <h1 className="mt-6 text-[30px] font-black leading-tight">部活動・地域クラブを、<br />スマホひとつで。</h1>
+          <h1 className="mt-6 text-[30px] font-black leading-tight">{opsMode() ? <>部活動・地域クラブを、<br />スマホひとつで。</> : <>指導者と、チームを、<br />つなぐ。</>}</h1>
           <div className="mt-6 grid grid-cols-2 gap-2 text-[13px]">
             {[
+              ...(opsMode() ? [
               [CalendarCheck, '出欠はワンタップ'],
               [ShieldCheck, '暑さ指数で安全に'],
               [Handshake, '指導者とスワイプでマッチング'],
               [Wallet, '会費はカード払い'],
+              ] : [
+              [Handshake, 'スワイプで相性の合う相手を探す'],
+              [ShieldCheck, '全員が本人確認・安全研修済み'],
+              [CalendarCheck, 'メッセージで条件を相談'],
+              [Wallet, '謝金はアプリで支払い'],
+              ]),
             ].map(([I, t], i) => {
               const Icon = I as typeof CalendarCheck
               return <div key={i} className="flex items-center gap-2 rounded-2xl bg-white/10 px-3 py-2.5"><Icon size={16} className="text-lime" />{t as string}</div>

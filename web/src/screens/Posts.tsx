@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { kindOf } from '../lib/teams'
+import { opsMode } from '../lib/features'
 import { useNavigate } from 'react-router-dom'
 import { Megaphone, Plus, Search } from 'lucide-react'
 import { useApp } from '../lib/store'
@@ -31,7 +32,7 @@ export default function Posts() {
   const toggle = (p: Post) => be.savePost({ ...p, status: p.status === 'open' ? 'closed' : 'open' }).then(() => toast(p.status === 'open' ? '募集を締め切りました' : '募集を再開しました'))
   return (
     <>
-      <PageHeader title="指導者の募集" back sub={`${club.sport}・${club.areaLabel}`} right={<button onClick={() => setOpen(true)} aria-label="募集を出す" className="grid h-10 w-10 place-items-center rounded-full bg-navy text-white active:scale-95"><Plus size={20} /></button>} />
+      <PageHeader title="指導者の募集" back={opsMode()} sub={`${club.sport}・${club.areaLabel}`} right={<button onClick={() => setOpen(true)} aria-label="募集を出す" className="grid h-10 w-10 place-items-center rounded-full bg-navy text-white active:scale-95"><Plus size={20} /></button>} />
       <Button block variant="soft" className="mb-3" onClick={() => nav('/coaches')}><Search size={18} />登録している指導者から探して依頼する</Button>
       {posts === null ? <Skeleton className="h-28" /> : !posts.length ? (
         <Empty icon={<Megaphone />} title="募集はまだありません" text="曜日・時間・謝金を決めて募集を出すと、近くの審査済みの指導者が応募できます" action={<Button onClick={() => setOpen(true)}><Plus size={18} />募集を出す</Button>} />

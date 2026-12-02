@@ -90,7 +90,7 @@ export default function Onboarding() {
               school: 'クラブの運営から届いた「学校用」の招待コードを入力します。生徒の活動状況を閲覧できるようになります。',
             }[role]}
           </p>
-          <Field label="お名前"><input className={cx(inputCls, 'mt-6')} value={name} onChange={e => setName(e.target.value)} placeholder="例：加藤 由美" /></Field>
+          <div className="mt-6" /><Field label="お名前"><input className={inputCls} value={name} onChange={e => setName(e.target.value)} placeholder="例：加藤 由美" /></Field>
           <label className="mb-3 flex items-start gap-2 text-[13px] leading-relaxed text-ink-2"><input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-[#2563EB]" checked={agree} onChange={e => setAgree(e.target.checked)} /><span><a href="../legal.html#terms" target="_blank" rel="noopener" className="font-bold text-brand underline">利用規約</a>と<a href="../legal.html#privacy" target="_blank" rel="noopener" className="font-bold text-brand underline">プライバシーポリシー</a>に同意します</span></label>
           <Button block size="lg" onClick={() => setStep(1)} disabled={!name.trim() || !agree}>次へ <ChevronRight size={18} /></Button>
         </div>
@@ -112,9 +112,10 @@ export default function Onboarding() {
           ) : (
             <>
               <h1 className="text-[24px] font-black">{role === 'coach' ? '指導者として登録' : 'クラブに参加'}</h1>
-              <p className="mt-1 mb-6 text-ink-2">{role === 'coach' ? 'チームに所属していなくても登録できます。登録後、地域のチームの募集を探して応募できます。すでにチームから「指導者用」の招待コードが届いている方は入力してください。' : role === 'school' ? '学校・教育委員会の方は、クラブの運営から届いた「学校用」のコードを入力してください。' : '運営の方から届いた招待コード（6文字）を入力してください。'}</p>
-              <Field label={role === 'coach' ? '招待コード（チームから届いている場合のみ）' : '招待コード'}><input className={cx(inputCls, 'text-center text-[22px] font-black uppercase tracking-[.3em]')} maxLength={10} value={code} onChange={e => setCode(e.target.value.toUpperCase())} placeholder="ABC123" /></Field>
-              {role !== 'coach' && <p className="-mt-2 mb-4 text-[12px] text-ink-3">招待コードがわからない場合は、クラブの運営の方にご確認ください。</p>}
+              <p className="mt-1 mb-6 text-ink-2">{role === 'coach' ? 'チームに所属していなくても登録できます。登録後、地域のチームの募集を探して応募できます。' : role === 'school' ? '学校・教育委員会の方は、クラブの運営から届いた「学校用」のコードを入力してください。' : '運営の方から届いた招待コード（6文字）を入力してください。'}</p>
+              {role !== 'coach' && <>              <Field label="招待コード"><input className={cx(inputCls, 'text-center text-[22px] font-black uppercase tracking-[.3em]')} maxLength={10} value={code} onChange={e => setCode(e.target.value.toUpperCase())} placeholder="ABC123" /></Field>
+              <p className="-mt-2 mb-4 text-[12px] text-ink-3">招待コードがわからない場合は、クラブの運営の方にご確認ください。</p>
+</>}
               {role === 'school' && <Field label="学校名・所属"><input className={inputCls} value={org} onChange={e => setOrg(e.target.value)} placeholder="例：中野区立第五中学校／中野区教育委員会" /></Field>}
               {role === 'member' && (
                 <div className="mb-4">
@@ -131,10 +132,11 @@ export default function Onboarding() {
               )}
               {role === 'coach' && (
                 <>
-                  <Field label="指導できる種目"><div className="flex flex-wrap gap-2">{SPORTS.slice(0, 12).map(s => <button key={s} onClick={() => setCoach({ ...coach, sports: coach.sports.includes(s) ? coach.sports.filter(x => x !== s) : [...coach.sports, s] })} className={cx('rounded-full border px-3 py-1.5 text-[13px] font-bold', coach.sports.includes(s) ? 'border-brand bg-brand text-white' : 'border-line bg-white text-ink-2')}>{s}</button>)}</div></Field>
+                  <Field label="指導できる種目"><div className="flex flex-wrap gap-2">{SPORTS.map(s => <button key={s} onClick={() => setCoach({ ...coach, sports: coach.sports.includes(s) ? coach.sports.filter(x => x !== s) : [...coach.sports, s] })} className={cx('rounded-full border px-3 py-1.5 text-[13px] font-bold', coach.sports.includes(s) ? 'border-brand bg-brand text-white' : 'border-line bg-white text-ink-2')}>{s}</button>)}</div></Field>
                   <Field label="指導できる曜日"><div className="flex gap-1.5">{[1, 2, 3, 4, 5, 6, 0].map(d => <button key={d} onClick={() => setCoach({ ...coach, days: coach.days.includes(d) ? coach.days.filter(x => x !== d) : [...coach.days, d] })} className={cx('h-10 flex-1 rounded-xl border text-[14px] font-bold', coach.days.includes(d) ? 'border-brand bg-brand text-white' : 'border-line bg-white text-ink-2')}>{DOW[d]}</button>)}</div></Field>
                   <Field label="活動できる地域"><select className={inputCls} value={coach.area} onChange={e => setCoach({ ...coach, area: e.target.value })}>{Object.keys(AREAS).map(a => <option key={a}>{a}</option>)}</select></Field>
                   <Field label="資格・経歴（任意）"><input className={inputCls} value={coach.license} onChange={e => setCoach({ ...coach, license: e.target.value })} placeholder="例：JSPO公認コーチ1" /></Field>
+                  <Field label="招待コード（チームから届いている方のみ）" hint="ほとんどの方は空欄のままで大丈夫です"><input className={cx(inputCls, 'text-center text-[18px] font-black uppercase tracking-[.3em]')} maxLength={10} value={code} onChange={e => setCode(e.target.value.toUpperCase())} placeholder="なし" /></Field>
                 </>
               )}
             </>

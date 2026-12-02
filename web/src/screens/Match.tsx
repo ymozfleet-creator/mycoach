@@ -241,7 +241,7 @@ function CoachMatch() {
                 onInfo={setInfo}
                 canUndo={!!last}
                 onUndo={undo}
-                empty={<Empty icon={<Megaphone />} title={flt.count ? '条件に合う募集はありません' : '新しい募集はすべて見ました'} text="あなたの種目・地域に新しい募集が出たらお知らせします" action={<div className="flex flex-col gap-2">{flt.count > 0 && <Button variant="soft" onClick={() => flt.save(NOF)}>絞り込みをクリア</Button>}{passed.ids.length > 0 && <Button variant="soft" onClick={passed.clear}>見送った募集をもう一度見る</Button>}</div>} />}
+                empty={<Empty icon={<Megaphone />} title={flt.count ? '絞り込みの条件に合う募集がありません' : passed.ids.length ? '新しい募集はすべて見ました' : 'いま応募できる募集はまだありません'} text="あなたの種目・地域に新しい募集が出たらお知らせします" action={<div className="flex flex-col gap-2">{flt.count > 0 && <Button variant="soft" onClick={() => flt.save(NOF)}>絞り込みをクリア</Button>}{passed.ids.length > 0 && <Button variant="soft" onClick={passed.clear}>見送った募集をもう一度見る</Button>}</div>} />}
                 render={p => (
                   <div className="flex h-full flex-col">
                     <div className={cx('relative bg-gradient-to-br from-navy to-brand px-5 pb-5 pt-6 text-white', safePhoto(p.photo) && 'flex min-h-[180px] flex-col justify-end')}>
@@ -332,7 +332,7 @@ function ClubMatch() {
       if (c.app) { // 指導者から応募が届いている → その場で成立
         await be.setContractStatus(c.app.id, 'active')
         await be.addCoach(club.id, c.uid)
-        await be.sendMessage(c.app.id, { from: me, fromName: profile.name, text: 'ぜひお願いします。チームの予定や選手の情報はアプリから確認できます。', at: Date.now() })
+        await be.sendMessage(c.app.id, { from: me, fromName: profile.name, text: 'ぜひお願いします。日程などの詳細はこのメッセージで相談させてください。', at: Date.now() })
         await be.notify(c.uid, `【マッチング成立】${club.name}に採用されました`, 'contract').catch(() => {})
         setMatched({ name: c.name, id: c.app.id, photo: c.photo }); setLast(null)
         return
@@ -385,7 +385,7 @@ function ClubMatch() {
                 onInfo={setInfo}
                 canUndo={!!last}
                 onUndo={undo}
-                empty={<Empty icon={<Search />} title="条件に合う指導者はすべて見ました" text="募集を出しておくと、条件の合う近くの指導者にお知らせが届き、応募を待てます" action={<div className="flex flex-col gap-2">{flt.count > 0 && <Button variant="soft" onClick={() => flt.save(NOF)}>絞り込みをクリア</Button>}{passed.ids.length > 0 && <Button variant="soft" onClick={passed.clear}>見送った指導者をもう一度見る</Button>}<Button onClick={() => nav('/posts')}><Megaphone size={16} />募集を出す</Button></div>} />}
+                empty={<Empty icon={<Search />} title={passed.ids.length ? '条件に合う指導者はすべて見ました' : flt.count ? '絞り込みの条件に合う指導者がいません' : 'いま依頼できる指導者がまだいません'} text={passed.ids.length || flt.count ? '募集を出しておくと、条件の合う近くの指導者にお知らせが届き、応募を待てます' : `${club.sport}・${club.areaLabel}周辺で、本人確認と安全研修を終えた指導者がまだ登録されていません。募集を出しておくと、登録した指導者から応募が届きます`} action={<div className="flex flex-col gap-2">{flt.count > 0 && <Button variant="soft" onClick={() => flt.save(NOF)}>絞り込みをクリア</Button>}{passed.ids.length > 0 && <Button variant="soft" onClick={passed.clear}>見送った指導者をもう一度見る</Button>}<Button onClick={() => nav('/posts')}><Megaphone size={16} />募集を出す</Button></div>} />}
                 render={c => (
                   <div className="flex h-full flex-col">
                     <div className="relative flex flex-col items-center bg-gradient-to-br from-navy to-brand px-5 pb-4 pt-5 text-white">

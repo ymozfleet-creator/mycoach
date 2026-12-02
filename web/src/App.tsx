@@ -52,7 +52,7 @@ function Tabs() {
   const tabs0 = tabsFor({ isAdmin, coachMode, isCoach, isSchool })
   const DEF: Record<TabKey, { to: string; label: string; icon: ReactNode; badge?: number }> = {
     home: { to: '/', label: 'ホーム', icon: <House size={22} /> },
-    match: { to: '/match', label: isAdmin && !opsMode() ? '指導者を探す' : isAdmin ? 'マッチング' : coachMode && !opsMode() ? '募集を探す' : 'マッチング', icon: <Handshake size={22} />, badge: pending },
+    match: { to: '/match', label: 'マッチング', icon: <Handshake size={22} />, badge: pending },
     posts: { to: '/posts', label: '募集', icon: <Megaphone size={22} /> },
     news: { to: '/news', label: 'お知らせ', icon: <Bell size={22} />, badge: unread },
     more: { to: '/more', label: isAdmin ? 'その他' : 'マイページ', icon: isAdmin ? <Ellipsis size={22} /> : <UserRound size={22} />, badge: tabs0.includes('news') ? undefined : unread },

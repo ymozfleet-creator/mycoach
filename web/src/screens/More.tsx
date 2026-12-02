@@ -67,7 +67,7 @@ export default function More() {
           {(isAdmin || isCoach || isSchool) && FEATURES.safety && <Item icon={<ShieldCheck size={18} />} label="ケガ・ヒヤリハットの記録" onClick={() => nav('/safety')} />}
           {isCoach && FEATURES.conditions && <Item icon={<Sparkles size={18} />} label="練習メニューを作る" onClick={() => nav('/menu')} />}
       </MenuGroup>
-      <MenuGroup title="指導者を探す">
+      <MenuGroup title={coachMode ? 'マッチング' : '指導者を探す'}>
           {(isAdmin || coachMode) && <Item icon={<Handshake size={18} />} label={isAdmin ? '指導者を探す（スワイプ・やりとり）' : 'マッチング（募集を探す・やりとり）'} onClick={() => nav('/match')} />}
           {isAdmin && <Item icon={<Megaphone size={18} />} label="指導者の募集を出す・管理する" onClick={() => nav('/posts')} />}
           {isAdmin && <Item icon={<Wallet size={18} />} label="指導者への謝金の支払い記録" onClick={() => nav('/earnings')} />}
@@ -79,7 +79,7 @@ export default function More() {
           {coachMode && <Item icon={<CreditCard size={18} />} label="謝金の受取口座" onClick={() => nav('/coach-profile#payout')} badge={<Badge tone={profile.stripeChargesEnabled ? 'ok' : 'none'}>{profile.stripeChargesEnabled ? '設定済み' : '未設定'}</Badge>} />}
           {coachMode && <Item icon={<Wallet size={18} />} label="謝金の記録（預かり中・送金済み）" onClick={() => nav('/earnings')} />}
       </MenuGroup>
-      <MenuGroup title="ご家庭・相談">
+      <MenuGroup title={coachMode || isAdmin ? '相談' : 'ご家庭・相談'}>
           {club && FEATURES.members && !isAdmin && !isCoach && !isSchool && !coachMode && <Item icon={<Users size={18} />} label={`お子さまの登録（${myPlayers.length}人）`} onClick={() => setSheet('kids')} />}
           {club && FEATURES.fees && !isAdmin && !isCoach && !isSchool && !coachMode && <Item icon={<HandCoins size={18} />} label="会費の減免を申請する" onClick={() => nav('/fee-requests')} />}
           {club && FEATURES.safeguard && !isAdmin && !isSchool && <Item icon={<LifeBuoy size={18} />} label="相談窓口（匿名でも相談できます）" onClick={() => nav('/consult')} />}

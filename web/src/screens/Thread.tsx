@@ -44,7 +44,7 @@ export default function Thread() {
       await be.setContractStatus(k.id, ok ? 'active' : 'declined')
       if (ok && meCoach && k.clubCode) await be.joinClub(k.clubCode, authUser.uid) // 依頼を引き受けた指導者がチームに参加
       if (ok && !meCoach) await be.addCoach(k.clubId, k.coach) // 応募を採用した運営者が指導者をチームに加える
-      await say(ok ? (meCoach ? 'お引き受けします。よろしくお願いします。' : 'ぜひお願いします。チームの予定や選手の情報はアプリから確認できます。') : '今回は見送らせてください。ご連絡ありがとうございました。')
+      await say(ok ? (meCoach ? 'お引き受けします。よろしくお願いします。' : 'ぜひお願いします。日程などの詳細はこのメッセージで相談させてください。') : '今回は見送らせてください。ご連絡ありがとうございました。')
       await be.notify(other, `【${k.postId ? '応募' : '依頼'}の結果】「${k.title}」：${ok ? (meCoach ? `${profile.name}さんが引き受けました` : `${k.clubName}に採用されました`) : 'お断りの返事が届きました'}`, 'contract').catch(() => {})
       toast(ok ? (meCoach ? `${k.clubName}の指導者になりました` : `${k.coachName}さんをチームの指導者に加えました`) : 'お断りの返事をしました')
     } catch { toast('処理できませんでした。時間をおいてお試しください') }
