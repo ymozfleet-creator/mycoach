@@ -3,6 +3,7 @@ import { CalendarCheck, HeartPulse, ShieldCheck, Wallet, Handshake } from 'lucid
 import { Button, Field, inputCls } from '../components/ui'
 import { useApp } from '../lib/store'
 import { DEMO_USERS, demoSignIn, resetDemo } from '../lib/demoBackend'
+import { opsMode } from '../lib/features'
 
 const authMsg = (e: unknown) => {
   const c = (e as { code?: string })?.code || ''
@@ -96,14 +97,14 @@ export default function Login() {
 
           <div className="mt-8 rounded-xl2 border border-dashed border-slate-300 bg-white p-4">
             <p className="text-[14px] font-bold">登録せずに試す（デモ）</p>
-            <p className="mt-0.5 text-[12px] text-ink-2">架空のクラブで、それぞれの立場の画面を体験できます。</p>
+            <p className="mt-0.5 text-[12px] text-ink-2">架空のチームで、それぞれの立場の画面を体験できます。</p>
             <div className="mt-3 grid grid-cols-2 gap-2">
-              {[['保護者・生徒', DEMO_USERS.member], ['指導者', DEMO_USERS.coach], ['クラブ運営', DEMO_USERS.admin], ['学校・教育委員会', DEMO_USERS.school]].map(([l, u]) => (
+              {([['チームの運営', DEMO_USERS.admin], ['指導者', DEMO_USERS.coach], ...(opsMode() ? [['保護者・生徒', DEMO_USERS.member], ['学校・教育委員会', DEMO_USERS.school]] : [])] as [string, string][]).map(([l, u]) => (
                 <Button key={u} variant="soft" size="sm" onClick={() => demo(u)}>{l}</Button>
               ))}
               <Button variant="soft" size="sm" className="col-span-2" onClick={() => demo(DEMO_USERS.free)}>これから登録する指導者（募集に応募）</Button>
             </div>
-            <p className="mt-2 text-[11px] text-ink-3">立場を切り替えても操作した内容は残ります。「クラブ運営」では運営事務局の審査画面も確認できます。</p>
+            <p className="mt-2 text-[11px] text-ink-3">立場を切り替えても操作した内容は残ります。「チームの運営」では運営事務局の審査画面も確認できます。</p>
             <button onClick={() => { resetDemo(); setInfo('デモのデータを最初の状態に戻しました') }} className="mt-1 text-[11px] text-ink-2 underline">デモのデータを最初に戻す</button>
           </div>
         </div>

@@ -5,34 +5,36 @@ import { useApp } from '../lib/store'
 import { AREAS, SPORTS } from '../lib/places'
 import type { Role } from '../lib/types'
 import { DOW, uid6 } from '../lib/util'
+import { FEATURES } from '../lib/features'
+import { TEAM_KINDS, cleanOrgName, type TeamKind } from '../lib/teams'
 
 
 export default function Onboarding() {
   const { be, authUser, profile, toast } = useApp()
   const [step, setStep] = useState(profile?.role ? 1 : 0)
-  const [role, setRole] = useState<Role>(profile?.role || 'member')
+  const [role, setRole] = useState<Role>(profile?.role || (FEATURES.members ? 'member' : 'admin'))
   const [name, setName] = useState(profile?.name || authUser?.displayName || '')
   const [code, setCode] = useState('')
   const [kids, setKids] = useState([{ name: '', grade: '中学1年' }])
-  const [club, setClub] = useState({ name: '', sport: 'バスケットボール', area: '東京都中野区', fee: 3000, venue: '', indoor: true })
+  const [club, setClub] = useState({ name: '', sport: 'バスケットボール', area: '東京都中野区', fee: FEATURES.fees ? 3000 : 0, venue: '', indoor: true, kind: '地域クラブ' as TeamKind, orgName: '' })
   const [coach, setCoach] = useState({ sports: ['バスケットボール'], days: [6, 0], license: '', area: '東京都中野区' })
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const [org, setOrg] = useState(profile?.org || '')
+  const [agree, setAgree] = useState(!!profile?.agreedAt)
   if (!authUser) return null
   const uid = authUser.uid
 
-  const [agree, setAgree] = useState(!!profile?.agreedAt)
   const finish = async () => {
     setErr(''); setBusy(true)
     try {
       if (!name.trim()) throw new Error('お名前を入力してください')
       if (role === 'admin') {
-        if (!club.name.trim() || !club.venue.trim()) throw new Error('クラブ名と活動場所を入力してください')
+        if (!club.name.trim() || !club.venue.trim()) throw new Error('チーム名と主な活動場所を入力してください')
         await be.saveProfile({ uid, name: name.trim(), role, clubIds: profile?.clubIds || [], agreedAt: Date.now() })
         const [lat, lon] = AREAS[club.area]
-        await be.createClub({ name: club.name.trim(), sport: club.sport, areaLabel: club.area, lat, lon, venues: [{ name: club.venue.trim(), indoor: club.indoor }], fee: Number(club.fee) || 0, ownerUid: uid })
-        toast('クラブを作成しました')
+        await be.createClub({ name: club.name.trim(), sport: club.sport, areaLabel: club.area, lat, lon, venues: [{ name: club.venue.trim(), indoor: club.indoor }], fee: Number(club.fee) || 0, ownerUid: uid, kind: club.kind, ...(cleanOrgName(club.orgName) ? { orgName: cleanOrgName(club.orgName) } : {}) })
+        toast('チームを登録しました。次は指導者を探しましょう')
       } else {
         if (!code.trim() && role !== 'coach') throw new Error('招待コードを入力してください')
         if (role === 'coach' && !coach.sports.length) throw new Error('指導できる種目を1つ以上選んでください')
@@ -41,7 +43,7 @@ export default function Onboarding() {
           ? { uid, name: name.trim(), role, clubIds: profile?.clubIds || [], agreedAt: Date.now(), sports: coach.sports, days: coach.days, license: coach.license, areaLabel: coach.area, lat, lon, verified: 'none', training: false }
           : role === 'school' ? { uid, name: name.trim(), role, clubIds: profile?.clubIds || [], agreedAt: Date.now(), org: org.trim() }
           : { uid, name: name.trim(), role, clubIds: profile?.clubIds || [], agreedAt: Date.now() })
-        if (role === 'coach' && !code.trim()) { toast('登録しました。本人確認と安全研修を済ませると、クラブの募集に応募できます'); return }
+        if (role === 'coach' && !code.trim()) { toast('登録しました。本人確認と安全研修を済ませると、チームの募集に応募できます'); return }
         const clubId = await be.joinClub(code, uid)
         if (role === 'member') {
           // 運営が先に登録した同名の会員がいれば、その会員にご家庭をひも付ける
@@ -57,12 +59,12 @@ export default function Onboarding() {
     } catch (e) { setErr((e as Error).message) } finally { setBusy(false) }
   }
 
-  const roles: { r: Role; icon: React.ReactNode; t: string; d: string }[] = [
+  const roles: { r: Role; icon: React.ReactNode; t: string; d: string }[] = ([
+    { r: 'admin', icon: <Building2 />, t: 'チームの運営（指導者を探す）', d: FEATURES.schedule ? '予定・会員・会費の管理、指導者探し（学校の顧問も）' : '地域クラブ・少年団・クラブチーム・部活動などの運営者、自治体・運営団体の方' },
+    { r: 'coach', icon: <Whistle />, t: '指導者（チームを探す）', d: 'チームの募集に応募、依頼への返事、謝金の受け取り' },
     { r: 'member', icon: <Users />, t: '保護者・生徒', d: '予定の確認、出欠、会費の支払い' },
-    { r: 'coach', icon: <Whistle />, t: '指導者', d: 'クラブの募集に応募、指導の予定、謝金の受け取り' },
-    { r: 'admin', icon: <Building2 />, t: 'クラブ・部活動の運営', d: '予定・会員・会費の管理、指導者探し（学校の顧問も）' },
     { r: 'school', icon: <GraduationCap />, t: '学校・教育委員会', d: '生徒の活動状況・安全・ガイドラインの確認' },
-  ]
+  ] as { r: Role; icon: React.ReactNode; t: string; d: string }[]).filter(x => (x.r !== 'member' || FEATURES.members) && (x.r !== 'school' || FEATURES.school))
 
   return (
     <div className="mx-auto min-h-[100dvh] max-w-md px-5 pb-16 pt-[calc(env(safe-area-inset-top)+28px)]">
@@ -84,7 +86,7 @@ export default function Onboarding() {
             <b className="text-ink">次にやること：</b>{{
               member: 'クラブから届いた招待コード（6〜8文字）と、お子さまの名前・学年を入力します。',
               coach: '指導できる種目・曜日・地域を入力します。招待コードがなくても登録でき、そのあと本人確認と安全研修に進みます。',
-              admin: 'クラブ名・種目・活動場所・月会費を入力します。保護者・指導者・学校に送る招待コードが自動で発行されます。',
+              admin: FEATURES.fees ? 'クラブ名・種目・活動場所・月会費を入力します。保護者・指導者・学校に送る招待コードが自動で発行されます。' : 'チーム名・種類・種目・活動場所を入力します。登録後すぐに、指導者を探したり募集を出したりできます。',
               school: 'クラブの運営から届いた「学校用」の招待コードを入力します。生徒の活動状況を閲覧できるようになります。',
             }[role]}
           </p>
@@ -96,20 +98,22 @@ export default function Onboarding() {
         <div className="animate-up">
           {role === 'admin' ? (
             <>
-              <h1 className="text-[24px] font-black">クラブを登録</h1>
-              <p className="mt-1 mb-6 text-ink-2">登録後に表示される招待コードを、保護者や指導者に伝えてください。</p>
-              <Field label="クラブ名"><input className={inputCls} value={club.name} onChange={e => setClub({ ...club, name: e.target.value })} placeholder="例：中野区 地域バスケットボールクラブ" /></Field>
+              <h1 className="text-[24px] font-black">チームを登録</h1>
+              <p className="mt-1 mb-6 text-ink-2">{FEATURES.members ? '登録後に表示される招待コードを、保護者や指導者に伝えてください。' : '指導者がチームを選ぶときに表示されます。複数のチームを運営している場合は、あとから追加できます。'}</p>
+              <Field label="チーム名"><input className={inputCls} maxLength={60} value={club.name} onChange={e => setClub({ ...club, name: e.target.value })} placeholder="例：中野区 地域バスケットボールクラブ" /></Field>
+              <Field label="チームの種類"><select className={inputCls} value={club.kind} onChange={e => setClub({ ...club, kind: e.target.value as TeamKind })}>{TEAM_KINDS.map(k => <option key={k}>{k}</option>)}</select></Field>
+              <Field label="運営団体名（任意）" hint="自治体・協議会などが運営している場合に入力してください"><input className={inputCls} maxLength={60} value={club.orgName} onChange={e => setClub({ ...club, orgName: e.target.value })} placeholder="例：中野区地域クラブ運営協議会" /></Field>
               <Field label="種目"><select className={inputCls} value={club.sport} onChange={e => setClub({ ...club, sport: e.target.value })}>{SPORTS.map(s => <option key={s}>{s}</option>)}</select></Field>
-              <Field label="活動地域" hint="暑さ指数の計算と、指導者探しに使います"><select className={inputCls} value={club.area} onChange={e => setClub({ ...club, area: e.target.value })}>{Object.keys(AREAS).map(a => <option key={a}>{a}</option>)}</select></Field>
+              <Field label="活動地域" hint={FEATURES.heat ? '暑さ指数の計算と、指導者探しに使います' : '近くの指導者を探すのに使います'}><select className={inputCls} value={club.area} onChange={e => setClub({ ...club, area: e.target.value })}>{Object.keys(AREAS).map(a => <option key={a}>{a}</option>)}</select></Field>
               <Field label="主な活動場所"><input className={inputCls} value={club.venue} onChange={e => setClub({ ...club, venue: e.target.value })} placeholder="例：江原小学校 体育館" /></Field>
-              <div className="mb-4 flex gap-2">{[true, false].map(v => <button key={String(v)} onClick={() => setClub({ ...club, indoor: v })} className={cx('h-10 flex-1 rounded-xl border text-[14px] font-bold', club.indoor === v ? 'border-brand bg-brand-50 text-brand' : 'border-line bg-white text-ink-2')}>{v ? '屋内' : '屋外'}</button>)}</div>
-              <Field label="月会費（円）"><input className={inputCls} type="number" inputMode="numeric" value={club.fee} onChange={e => setClub({ ...club, fee: Number(e.target.value) })} /></Field>
+              {FEATURES.heat && <div className="mb-4 flex gap-2">{[true, false].map(v => <button key={String(v)} onClick={() => setClub({ ...club, indoor: v })} className={cx('h-10 flex-1 rounded-xl border text-[14px] font-bold', club.indoor === v ? 'border-brand bg-brand-50 text-brand' : 'border-line bg-white text-ink-2')}>{v ? '屋内' : '屋外'}</button>)}</div>}
+              {FEATURES.fees && <Field label="月会費（円）"><input className={inputCls} type="number" inputMode="numeric" value={club.fee} onChange={e => setClub({ ...club, fee: Number(e.target.value) })} /></Field>}
             </>
           ) : (
             <>
               <h1 className="text-[24px] font-black">{role === 'coach' ? '指導者として登録' : 'クラブに参加'}</h1>
-              <p className="mt-1 mb-6 text-ink-2">{role === 'coach' ? 'クラブに所属していなくても登録できます。登録後、地域のクラブの募集を探して応募できます。すでにクラブから「指導者用」の招待コードが届いている方は入力してください。' : role === 'school' ? '学校・教育委員会の方は、クラブの運営から届いた「学校用」のコードを入力してください。' : '運営の方から届いた招待コード（6文字）を入力してください。'}</p>
-              <Field label={role === 'coach' ? '招待コード（クラブから届いている場合のみ）' : '招待コード'}><input className={cx(inputCls, 'text-center text-[22px] font-black uppercase tracking-[.3em]')} maxLength={10} value={code} onChange={e => setCode(e.target.value.toUpperCase())} placeholder="ABC123" /></Field>
+              <p className="mt-1 mb-6 text-ink-2">{role === 'coach' ? 'チームに所属していなくても登録できます。登録後、地域のチームの募集を探して応募できます。すでにチームから「指導者用」の招待コードが届いている方は入力してください。' : role === 'school' ? '学校・教育委員会の方は、クラブの運営から届いた「学校用」のコードを入力してください。' : '運営の方から届いた招待コード（6文字）を入力してください。'}</p>
+              <Field label={role === 'coach' ? '招待コード（チームから届いている場合のみ）' : '招待コード'}><input className={cx(inputCls, 'text-center text-[22px] font-black uppercase tracking-[.3em]')} maxLength={10} value={code} onChange={e => setCode(e.target.value.toUpperCase())} placeholder="ABC123" /></Field>
               {role !== 'coach' && <p className="-mt-2 mb-4 text-[12px] text-ink-3">招待コードがわからない場合は、クラブの運営の方にご確認ください。</p>}
               {role === 'school' && <Field label="学校名・所属"><input className={inputCls} value={org} onChange={e => setOrg(e.target.value)} placeholder="例：中野区立第五中学校／中野区教育委員会" /></Field>}
               {role === 'member' && (
@@ -138,7 +142,7 @@ export default function Onboarding() {
           {err && <p className="mb-3 rounded-xl bg-red-50 px-3 py-2 text-[13px] text-red-600">{err}</p>}
           <div className="flex gap-2">
             <Button variant="ghost" size="lg" onClick={() => setStep(0)}><UserRound size={18} />戻る</Button>
-            <Button size="lg" className="flex-1" loading={busy} onClick={finish}>{role === 'admin' ? 'クラブを作成' : role === 'coach' && !code.trim() ? '登録する' : '参加する'}</Button>
+            <Button size="lg" className="flex-1" loading={busy} onClick={finish}>{role === 'admin' ? 'チームを登録' : role === 'coach' && !code.trim() ? '登録する' : '参加する'}</Button>
           </div>
         </div>
       )}

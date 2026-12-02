@@ -37,7 +37,7 @@ export function CoachSetup({ compact }: { compact?: boolean }) {
       <div className="flex items-center gap-4 bg-navy p-4 text-white">
         <Ring value={(done / steps.length) * 100} size={58} stroke={6} color="#B7F03C" track="rgba(255,255,255,.15)"><span className="text-[15px] font-black">{done}/{steps.length}</span></Ring>
         <div className="min-w-0">
-          <div className="text-[16px] font-black">{coachReady(profile) ? 'クラブの募集に応募できます' : '依頼を受けるための準備'}</div>
+          <div className="text-[16px] font-black">{coachReady(profile) ? 'チームの募集に応募できます' : '依頼を受けるための準備'}</div>
           <div className="mt-0.5 text-[12px] opacity-75">{coachReady(profile) ? '受取口座を設定すると、謝金が自動で振り込まれます' : '本人確認と安全研修が終わると、応募と依頼の受付ができます'}</div>
         </div>
       </div>

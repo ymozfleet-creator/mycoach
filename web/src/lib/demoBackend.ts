@@ -67,7 +67,7 @@ function seed(): DB {
     'club-nerima-admin': { uid: 'club-nerima-admin', name: '石井 亮', role: 'admin', clubIds: [] },
   }
   const club: Club = {
-    id: clubId, name: '中野区 地域バスケットボールクラブ', sport: 'バスケットボール', areaLabel: '東京都中野区', lat: 35.7074, lon: 139.6638,
+    id: clubId, name: '中野区 地域バスケットボールクラブ', sport: 'バスケットボール', kind: '地域クラブ', orgName: '中野区地域クラブ運営協議会', areaLabel: '東京都中野区', lat: 35.7074, lon: 139.6638,
     venues: [{ name: '江原小学校 体育館', indoor: true }, { name: '富士見グラウンド', indoor: false }], fee: 3000, photo: courtArt('#0F2A4A', '#2563EB'), insurance: { name: 'スポーツ安全保険', until: '2027-03-31' }, inviteCode: 'NAKANO', coachCode: 'COACH1', schoolCode: 'SCHOOL', schoolUids: ['demo-school'],
     ownerUid: 'demo-admin', adminUids: ['demo-admin'], coachUids: ['demo-coach'], memberUids: ['demo-admin', 'demo-member', 'demo-coach', 'demo-school'],
   }
@@ -119,7 +119,7 @@ function seed(): DB {
     clubs: {
       [clubId]: club,
       // 他地域のクラブ（募集・依頼のデモ用）
-      'club-nerima': { id: 'club-nerima', name: '練馬区 地域バスケットボールクラブ', sport: 'バスケットボール', areaLabel: '東京都練馬区', lat: 35.7356, lon: 139.6517, venues: [{ name: '練馬区立体育館', indoor: true }], fee: 2500, inviteCode: 'NERIMA', coachCode: 'NERIMAC', ownerUid: 'club-nerima-admin', adminUids: ['club-nerima-admin'], coachUids: [], memberUids: ['club-nerima-admin'] },
+      'club-nerima': { id: 'club-nerima', name: '練馬区 地域バスケットボールクラブ', sport: 'バスケットボール', kind: '少年団', areaLabel: '東京都練馬区', lat: 35.7356, lon: 139.6517, venues: [{ name: '練馬区立体育館', indoor: true }], fee: 2500, inviteCode: 'NERIMA', coachCode: 'NERIMAC', ownerUid: 'club-nerima-admin', adminUids: ['club-nerima-admin'], coachUids: [], memberUids: ['club-nerima-admin'] },
       'club-suginami': { id: 'club-suginami', name: '杉並区 地域バスケットボールクラブ', sport: 'バスケットボール', areaLabel: '東京都杉並区', lat: 35.6995, lon: 139.6364, venues: [{ name: '杉並区立体育館', indoor: true }], fee: 3000, inviteCode: 'SUGINA', coachCode: 'SUGINAC', ownerUid: 'club-suginami-admin', adminUids: ['club-suginami-admin'], coachUids: [], memberUids: ['club-suginami-admin'] },
     },
     invites: { NAKANO: clubId, COACH1: clubId + '#coach', SCHOOL: clubId + '#school', NERIMA01: 'club-nerima#coach' },
@@ -127,9 +127,9 @@ function seed(): DB {
     fees: { [clubId]: fees }, inc: { [clubId]: [{ id: 'i1', date: iso(addDays(T, -20)), type: 'ヒヤリハット', who: '松本 湊', desc: '着地時に足首をひねりかけた。アイシングし練習は見学。', action: '保護者へ連絡済み' }] },
     contracts, msgs, notices,
     posts: [
-      { id: 'post1', photo: courtArt('#0F2A4A', '#2563EB'), clubId, clubName: club.name, ownerUid: 'demo-admin', ownerName: '田中 恵', sport: 'バスケットボール', areaLabel: '東京都中野区', lat: club.lat, lon: club.lon, title: '土曜午前の練習を担当できる方', days: [6], start: '09:00', fee: 6000, note: '中学生12人。基礎練習と試合形式の指導をお願いします。', skills: ['基礎・ドリル', '戦術・試合運び'], ages: ['中学生'], level: '楽しむ・初心者中心', status: 'open', at: now - 2 * 864e5 },
+      { id: 'post1', photo: courtArt('#0F2A4A', '#2563EB'), clubId, clubName: club.name, clubKind: '地域クラブ', orgName: '中野区地域クラブ運営協議会', ownerUid: 'demo-admin', ownerName: '田中 恵', sport: 'バスケットボール', areaLabel: '東京都中野区', lat: club.lat, lon: club.lon, title: '土曜午前の練習を担当できる方', days: [6], start: '09:00', fee: 6000, note: '中学生12人。基礎練習と試合形式の指導をお願いします。', skills: ['基礎・ドリル', '戦術・試合運び'], ages: ['中学生'], level: '楽しむ・初心者中心', status: 'open', at: now - 2 * 864e5 },
       { id: 'post2', photo: courtArt('#065F46', '#10B981'), clubId: 'club-suginami', clubName: '杉並区 地域バスケットボールクラブ', ownerUid: 'club-suginami-admin', ownerName: '森 由紀', sport: 'バスケットボール', areaLabel: '東京都杉並区', lat: 35.6995, lon: 139.6364, title: '日曜午後の指導者（月2回〜）', days: [0], start: '13:00', fee: 7000, note: '小学5年〜中学2年。初心者が多いクラブです。', skills: ['初心者の指導', '基礎・ドリル'], ages: ['小学生', '中学生'], level: '楽しむ・初心者中心', status: 'open', at: now - 864e5 },
-      { id: 'post3', photo: courtArt('#7C2D12', '#F97316'), clubId: 'club-nerima', clubName: '練馬区 地域バスケットボールクラブ', ownerUid: 'club-nerima-admin', ownerName: '石井 亮', sport: 'バスケットボール', areaLabel: '東京都練馬区', lat: 35.7356, lon: 139.6517, title: '水曜夕方の体力づくり担当', days: [3], start: '17:00', fee: 5000, note: '平日の短時間（90分）です。', skills: ['体力づくり', 'ケガ予防・コンディショニング'], ages: ['中学生'], status: 'open', at: now - 5 * 864e5 },
+      { id: 'post3', photo: courtArt('#7C2D12', '#F97316'), clubId: 'club-nerima', clubName: '練馬区 地域バスケットボールクラブ', clubKind: '少年団', ownerUid: 'club-nerima-admin', ownerName: '石井 亮', sport: 'バスケットボール', areaLabel: '東京都練馬区', lat: 35.7356, lon: 139.6517, title: '水曜夕方の体力づくり担当', days: [3], start: '17:00', fee: 5000, note: '平日の短時間（90分）です。', skills: ['体力づくり', 'ケガ予防・コンディショニング'], ages: ['中学生'], status: 'open', at: now - 5 * 864e5 },
     ],
     verify: { c5: { uid: 'c5', name: '高橋 翔', docType: '運転免許証', image: '', at: now - 3600e3 } },
     payments: [
