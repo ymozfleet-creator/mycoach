@@ -53,7 +53,7 @@ export function JobList() {
           <Card key={p.id} onClick={() => open(p)} style={stagger(i)} className="flex animate-up gap-3">
             <Avatar name={p.clubName} size={44} photo={p.photo} />
             <div className="min-w-0 flex-1">
-              <div className="text-[12px] font-bold text-ink-2">{p.clubName}</div>
+              <div className="text-[12px] font-bold text-ink-2">{p.clubName}{p.clubKind && p.clubKind !== 'その他' ? `・${p.clubKind}` : ''}</div>{p.orgName && <div className="text-[11px] text-ink-3">運営：{p.orgName}</div>}
               <div className="mt-0.5 text-[16px] font-black leading-snug">{p.title}</div>
               <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[12px] text-ink-2">
                 <span className="flex items-center gap-0.5"><CalendarDays size={12} />{p.days.map(d => DOW[d]).join('・')} {p.start}〜</span>
@@ -72,7 +72,7 @@ export function JobList() {
         : <Button block size="lg" variant="soft" onClick={() => nav('/')}>本人確認と安全研修を済ませると応募できます</Button>)}>
         {sel && (
           <>
-            <div className="text-[13px] font-bold text-ink-2">{sel.clubName}（{sel.areaLabel}）</div>
+            <div className="text-[13px] font-bold text-ink-2">{sel.clubName}（{sel.areaLabel}）{sel.clubKind && sel.clubKind !== 'その他' ? `・${sel.clubKind}` : ''}</div>{sel.orgName && <div className="text-[12px] text-ink-3">運営：{sel.orgName}</div>}
             <div className="mt-3 grid grid-cols-3 gap-2 text-center">
               <div className="rounded-2xl bg-canvas p-2"><CalendarDays size={16} className="mx-auto text-brand" /><div className="mt-1 text-[13px] font-bold">{sel.days.map(d => DOW[d]).join('・')}</div></div>
               <div className="rounded-2xl bg-canvas p-2"><Clock size={16} className="mx-auto text-brand" /><div className="mt-1 text-[13px] font-bold">{sel.start}〜</div></div>

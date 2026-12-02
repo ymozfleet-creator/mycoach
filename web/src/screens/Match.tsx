@@ -248,7 +248,7 @@ function CoachMatch() {
                       {safePhoto(p.photo) && <><img src={p.photo} alt="" className="absolute inset-0 h-full w-full object-cover" /><div className="absolute inset-0 bg-gradient-to-t from-navy via-navy/70 to-navy/20" /></>}
                       <div className="relative">
                       {p.offer ? <div className="mb-2 mr-16 inline-flex items-center gap-1 rounded-full bg-lime px-3 py-1 text-[12px] font-black text-navy"><Heart size={13} fill="currentColor" />このクラブから依頼が届いています</div> : p.isNew ? <div className="mb-2 inline-flex rounded-full bg-white/20 px-3 py-1 text-[12px] font-black">NEW 新着の募集</div> : null}
-                      <div className="text-[13px] font-bold opacity-80">{p.clubName}</div>
+                      <div className="text-[13px] font-bold opacity-80">{p.clubName}{p.clubKind && p.clubKind !== 'その他' ? `・${p.clubKind}` : ''}</div>
                       <div className="mt-1 pr-16 text-[22px] font-black leading-snug">{p.title}</div>
                       </div>
                       <div className="absolute right-4 top-6 rounded-full bg-white p-1"><Ring value={p.m.score} size={60} stroke={6}><div className="text-center leading-none text-ink"><div className="text-[17px] font-black">{p.m.score}</div><div className="text-[9px] text-ink-3">相性</div></div></Ring></div>
@@ -273,7 +273,7 @@ function CoachMatch() {
         )}
       </div>
       <Sheet open={!!info} onClose={() => setInfo(null)} title={info?.title}>
-        {info && <><div className="text-[13px] font-bold text-ink-2">{info.clubName}（{info.areaLabel}）</div><p className="mt-3 whitespace-pre-wrap text-[14px] leading-relaxed">{info.note || '詳しい内容はまだ書かれていません。'}</p><p className="mt-4 text-[12px] text-ink-3">カードを右にスワイプすると応募できます。</p><div className="mt-3 text-right"><ReportButton type="post" id={info.id} name={info.title} /></div></>}
+        {info && <><div className="text-[13px] font-bold text-ink-2">{info.clubName}（{info.areaLabel}）{info.clubKind && info.clubKind !== 'その他' ? `・${info.clubKind}` : ''}</div>{info.orgName && <div className="text-[12px] text-ink-3">運営：{info.orgName}</div>}<p className="mt-3 whitespace-pre-wrap text-[14px] leading-relaxed">{info.note || '詳しい内容はまだ書かれていません。'}</p><p className="mt-4 text-[12px] text-ink-3">カードを右にスワイプすると応募できます。</p><div className="mt-3 text-right"><ReportButton type="post" id={info.id} name={info.title} /></div></>}
       </Sheet>
       <FilterSheet open={fOpen} onClose={() => setFOpen(false)} f={flt.f} save={flt.save} coach />
       {matched && <MatchModal a={profile.name} aPhoto={profile.photo} b={matched.club} bPhoto={matched.photo} sub={`${matched.club}の指導者になりました`} onChat={() => nav(`/requests/${matched.id}`)} onClose={() => setMatched(null)} />}

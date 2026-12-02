@@ -1,3 +1,4 @@
+import type { TeamKind } from './teams'
 export type Role = 'member' | 'coach' | 'admin' | 'school'
 export type Att = 'yes' | 'no' | 'maybe'
 
@@ -57,6 +58,8 @@ export interface Post {
   ages?: string[] // 対象の年代
   level?: string // クラブの方針（LEVELS のどれか）
   photo?: string // クラブの写真（募集を出した時点のもの）
+  clubKind?: TeamKind // 募集を出した時点のチームの種類
+  orgName?: string // 募集を出した時点の運営団体名
   status: 'open' | 'closed'
   at: number
 }
@@ -96,6 +99,8 @@ export interface Club {
   photo?: string // クラブの写真（ロゴ・活動場所。子どもの顔は不可）
   insurance?: { name: string; until: string } // 加入している保険（例：スポーツ安全保険・有効期限）
   dbs?: { certified: boolean; allChecked: boolean; at: number } // こども性暴力防止法の認定・確認の体制（個人の結果は含めない）
+  kind?: TeamKind // チームの種類（無い場合は「その他」）
+  orgName?: string // 運営団体名（自治体・協議会など。60文字以内）
 }
 
 export interface Player {
