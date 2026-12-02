@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowUp, CreditCard, Star } from 'lucide-react'
 import { useApp } from '../lib/store'
 import { Button, Card, Field, inputCls, PageHeader, Sheet, cx } from '../components/ui'
 import type { Message, Payment } from '../lib/types'
 import { relTime, yen } from '../lib/util'
 import { contractBadge, initiator } from './Requests'
+import { MatchModal, MatchSteps } from '../components/MatchVisuals'
 
 const PLAYER_RATE = 0.1 // チームが支払うシステム利用料（Cloud Functions と同じ値）
 const COACH_RATE = 0.2 // 指導者の受取額から差し引く事務手数料（Cloud Functions と同じ値）
@@ -18,6 +19,10 @@ export default function Thread() {
   const [msgs, setMsgs] = useState<Message[]>([])
   const [pays, setPays] = useState<Payment[]>([])
   const [text, setText] = useState('')
+  // 成立直後の演出。チームへの参加で画面が読み直されても消えないよう、URLに持たせる
+  const [sp, setSp] = useSearchParams()
+  const matched = sp.get('matched') === '1'
+  const setMatched = (v: boolean) => setSp(v ? { matched: '1' } : {}, { replace: true })
   const [busy, setBusy] = useState(false)
   const [sheet, setSheet] = useState<'' | 'pay' | 'end' | 'review'>('')
   const [rv, setRv] = useState({ rating: 5, text: '' })
@@ -46,7 +51,7 @@ export default function Thread() {
       if (ok && !meCoach) await be.addCoach(k.clubId, k.coach) // 応募を採用した運営者が指導者をチームに加える
       await say(ok ? (meCoach ? 'お引き受けします。よろしくお願いします。' : 'ぜひお願いします。日程などの詳細はこのメッセージで相談させてください。') : '今回は見送らせてください。ご連絡ありがとうございました。')
       await be.notify(other, `【${k.postId ? '応募' : '依頼'}の結果】「${k.title}」：${ok ? (meCoach ? `${profile.name}さんが引き受けました` : `${k.clubName}に採用されました`) : 'お断りの返事が届きました'}`, 'contract').catch(() => {})
-      toast(ok ? (meCoach ? `${k.clubName}の指導者になりました` : `${k.coachName}さんをチームの指導者に加えました`) : 'お断りの返事をしました')
+      if (ok) setMatched(true); else toast('お断りの返事をしました')
     } catch { toast('処理できませんでした。時間をおいてお試しください') }
     setBusy(false)
   }
@@ -83,6 +88,7 @@ export default function Thread() {
     <div className="flex min-h-[calc(100dvh-96px)] flex-col">
       <PageHeader title={meCoach ? k.clubName : k.coachName} back sub={k.title} />
       <Card className="!p-3">
+        <div className="mb-3 border-b border-line pb-3"><MatchSteps k={k} /></div>
         <div className="flex items-center justify-between text-[13px]"><span className="text-ink-2">1回あたりの謝金</span><b>{yen(k.fee)}</b></div>
         <div className="mt-1 flex items-center justify-between text-[13px]"><span className="text-ink-2">状況</span>{contractBadge(k, authUser.uid)}</div>
         {iRespond && (
@@ -152,6 +158,7 @@ export default function Thread() {
         <div className="mb-4 flex justify-center gap-2">{[1, 2, 3, 4, 5].map(n => <button key={n} onClick={() => setRv({ ...rv, rating: n })} aria-label={`${n}点`} className="transition active:scale-90"><Star size={36} className={n <= rv.rating ? 'fill-amber-400 text-amber-400' : 'text-slate-300'} /></button>)}</div>
         <Field label="コメント（任意）"><textarea className={cx(inputCls, 'min-h-[90px]')} maxLength={500} value={rv.text} onChange={e => setRv({ ...rv, text: e.target.value })} placeholder="ほかのチームの参考になります" /></Field>
       </Sheet>
+      {matched && <MatchModal a={meCoach ? profile.name : k.clubName} aPhoto={meCoach ? profile.photo : undefined} b={meCoach ? k.clubName : k.coachName} sub={meCoach ? `${k.clubName}の指導者になりました` : `${k.coachName}さんがチームの指導者になりました`} onChat={() => { setMatched(false); document.querySelector<HTMLTextAreaElement>('textarea, input[placeholder="メッセージを入力"]')?.focus() }} onClose={() => setMatched(false)} />}
     </div>
   )
 }

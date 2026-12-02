@@ -6,7 +6,7 @@ import { cx } from './ui'
  * カードを左右にスワイプして選ぶ部品。
  * 右＝いいね（応募・依頼）、左＝見送る。ボタンとキーボード（←→）でも操作できる。
  */
-export function SwipeDeck<T extends { id: string }>({ items, render, onLike, onPass, onInfo, onUndo, canUndo, likeLabel = 'いいね', passLabel = '見送る', empty, reserve = 330 }: {
+export function SwipeDeck<T extends { id: string }>({ items, render, onLike, onPass, onInfo, onUndo, canUndo, likeLabel = 'いいね', likeText, passLabel = '見送る', empty, reserve = 330 }: {
   items: T[]
   render: (item: T) => ReactNode
   onLike: (item: T) => void
@@ -15,6 +15,8 @@ export function SwipeDeck<T extends { id: string }>({ items, render, onLike, onP
   onUndo?: () => void
   canUndo?: boolean
   likeLabel?: string
+  /** ♥ボタンの下に出す言葉（カードごとに変えられる。例：相手も興味ありなら「成立させる」） */
+  likeText?: (item: T) => string
   passLabel?: string
   empty: ReactNode
   /** カード以外に使う画面の高さ（px）。カードと操作ボタンが1画面に収まるようにする */
@@ -76,13 +78,20 @@ export function SwipeDeck<T extends { id: string }>({ items, render, onLike, onP
           <div className="pointer-events-none absolute right-5 top-6 rotate-[14deg] rounded-xl border-4 border-slate-400 px-3 py-1 text-[22px] font-black text-slate-400" style={{ opacity: nope }}>{passLabel}</div>
         </div>
       </div>
-      <div className="mt-5 flex items-center justify-center gap-4">
-        <button aria-label="ひとつ戻す" disabled={!canUndo} onClick={onUndo} className="grid h-11 w-11 place-items-center rounded-full bg-white text-amber-500 shadow-card transition active:scale-90 disabled:opacity-30"><RotateCcw size={18} /></button>
-        <button aria-label={passLabel} onClick={() => decide(-1)} className="grid h-16 w-16 place-items-center rounded-full bg-white text-slate-500 shadow-pop transition active:scale-90"><X size={30} strokeWidth={3} /></button>
-        <button aria-label={likeLabel} onClick={() => decide(1)} className="grid h-16 w-16 place-items-center rounded-full bg-brand text-white shadow-pop transition active:scale-90"><Heart size={28} strokeWidth={2.5} fill="currentColor" /></button>
-        <button aria-label="詳しく見る" onClick={() => onInfo?.(top)} className="grid h-11 w-11 place-items-center rounded-full bg-white text-brand shadow-card transition active:scale-90"><Info size={18} /></button>
+      <div className="mt-4 flex items-start justify-center gap-4">
+        {([
+          { k: 'undo', label: '戻す', aria: 'ひとつ戻す', el: <button aria-label="ひとつ戻す" disabled={!canUndo} onClick={onUndo} className="grid h-11 w-11 place-items-center rounded-full bg-white text-amber-500 shadow-card transition active:scale-90 disabled:opacity-30"><RotateCcw size={18} /></button>, small: true },
+          { k: 'pass', label: passLabel, el: <button aria-label={passLabel} onClick={() => decide(-1)} className="grid h-16 w-16 place-items-center rounded-full bg-white text-slate-500 shadow-pop transition active:scale-90"><X size={30} strokeWidth={3} /></button> },
+          { k: 'like', label: likeText ? likeText(top) : likeLabel, el: <button aria-label={likeLabel} onClick={() => decide(1)} className="grid h-16 w-16 place-items-center rounded-full bg-brand text-white shadow-pop transition active:scale-90"><Heart size={28} strokeWidth={2.5} fill="currentColor" /></button>, strong: true },
+          { k: 'info', label: '詳しく', el: <button aria-label="詳しく見る" onClick={() => onInfo?.(top)} className="grid h-11 w-11 place-items-center rounded-full bg-white text-brand shadow-card transition active:scale-90"><Info size={18} /></button>, small: true },
+        ] as { k: string; label: string; el: ReactNode; small?: boolean; strong?: boolean }[]).map(x => (
+          <div key={x.k} className={cx('flex flex-col items-center gap-1', x.small && 'pt-2.5')}>
+            {x.el}
+            <span className={cx('whitespace-nowrap text-[11px] font-bold', x.strong ? 'text-brand' : 'text-ink-3', x.k === 'undo' && !canUndo && 'opacity-40')}>{x.label}</span>
+          </div>
+        ))}
       </div>
-      <p className="mt-3 text-center text-[12px] text-ink-3">右にスワイプで{likeLabel}・左で{passLabel}・タップで詳しく</p>
+      <p className="mt-2 text-center text-[11px] text-ink-3">右にスワイプで{likeLabel}・左で{passLabel}・カードをタップで詳しく</p>
     </div>
   )
 }

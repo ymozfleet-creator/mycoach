@@ -74,7 +74,11 @@ await flow('募集→応募→採用→メッセージ→支払い→送金→�
   await go(page, '/')
   check((await text(page)).includes('指導者からの応募'), 'チームのホームに応募が出る')
   await go(page, `/requests/${k.id}`)
+  check(await page.locator('[aria-label="マッチングの進み具合：応募・依頼"]').count(), '進み具合が「応募・依頼」と表示される')
   await click(page, '採用する')
+  check(await page.getByRole('dialog', { name: 'マッチング成立' }).count(), '採用すると「マッチング成立！」が出る')
+  await click(page, '閉じる')
+  check(await page.locator('[aria-label="マッチングの進み具合：指導中"]').count(), '進み具合が「指導中」に進む')
   db = await demoDB(page)
   check(kOf(db, k.id).status === 'active', '採用で指導中になる')
   check(db.clubs[k.clubId].coachUids.includes(COACH), '採用した指導者がチームに加わる')
@@ -100,6 +104,7 @@ await flow('募集→応募→採用→メッセージ→支払い→送金→�
   await switchUser(page, 'demo-admin')
   await go(page, `/requests/${k.id}`)
   await click(page, '指導を終了する'); await click(page, '終了する')
+  check(await page.locator('[aria-label="マッチングの進み具合：終了・評価"]').count(), '終了で進み具合が「終了・評価」になる')
   db = await demoDB(page)
   check(kOf(db, k.id).status === 'completed', '指導を終了できる')
   await page.locator('button[aria-label="5点"], button[aria-label="星5"], button[aria-label*="5"]').first().click().catch(() => {})
@@ -114,7 +119,7 @@ await flow('チームが指導者に依頼→指導者が引き受ける', async
   await go(page, '/match')
   const before = Object.keys((await demoDB(page)).contracts).length
   const topCard = () => page.locator('[aria-label="スワイプして選ぶカード"]').innerText()
-  for (let i = 0; i < 8 && (await topCard()).includes('応募しています'); i++) { await page.locator('button[aria-label="見送る"]').click(); await page.waitForTimeout(500) }
+  for (let i = 0; i < 8 && (await topCard()).includes('応募中・♥で成立'); i++) { await page.locator('button[aria-label="見送る"]').click(); await page.waitForTimeout(500) }
   const likeBtn = page.locator('main button[aria-label]').filter({ hasNot: page.locator('xx') })
   const labels = await page.locator('main button[aria-label]').evaluateAll(b => b.map(x => x.getAttribute('aria-label')))
   const like = labels.find(l => /依頼|応募/.test(l)); void likeBtn
@@ -128,6 +133,9 @@ await flow('チームが指導者に依頼→指導者が引き受ける', async
   check((await text(page)).includes('返事が必要'), '指導者のホームに依頼が出る')
   await go(page, `/requests/${k.id}`)
   await click(page, '引き受ける')
+  check(await page.getByRole('dialog', { name: 'マッチング成立' }).count(), '引き受けると「マッチング成立！」が出る')
+  await click(page, 'メッセージを送る')
+  check(!(await page.getByRole('dialog', { name: 'マッチング成立' }).count()), '「メッセージを送る」で成立画面が閉じる')
   db = await demoDB(page)
   check(kOf(db, k.id).status === 'active', '引き受けで指導中になる')
   check(db.clubs[k.clubId].coachUids.includes(k.coach), '引き受けた指導者がチームに加わる')
@@ -230,6 +238,36 @@ await flow('新しい指導者の登録', async page => {
   const u = (await demoDB(page)).users['demo-newcoach']
   check(u && u.role === 'coach' && u.sports.includes('ラグビー'), '指導者として登録できる（追加した種目も選べる）')
   check((await text(page)).includes('依頼を受けるための準備'), '準備の案内が出る')
+})
+
+await flow('ボタンの言葉・相性の内訳・やりとり一覧の進み具合', async page => {
+  await loginAs(page, base, 'demo-admin')
+  await go(page, '/match')
+  const t = await page.locator('main').innerText()
+  check(t.includes('見送る') && t.includes('詳しく') && t.includes('戻す'), 'ボタンの下に言葉が出る')
+  check(t.includes('成立させる'), '応募済みの指導者では♥が「成立させる」になる')
+  check(await page.locator('[aria-label="相性の内訳"]').count(), 'カードに相性の内訳が出る')
+  await page.locator('button[aria-label="詳しく見る"]').click(); await page.waitForTimeout(500)
+  const sh = await page.locator('body').innerText()
+  check(['距離', '活動日', '得意分野', '年代・方針', '実績・信頼'].every(x => sh.includes(x)) && /合計\s*\d+\s*\/\s*100点/.test(sh), '詳しく見るで内訳の点数が出る')
+  await go(page, '/match?tab=list')
+  check((await page.locator('[aria-label^="マッチングの進み具合"]').count()) === 3, 'やりとり一覧の全カードに進み具合が出る')
+  await loginAs(page, base, 'demo-coach')
+  await go(page, '/match')
+  const c = await page.locator('main').innerText()
+  check(c.includes('成立させる') || c.includes('応募する'), '指導者側の♥にも言葉が出る')
+})
+
+await flow('指導者がスワイプで依頼に♥→その場でマッチング成立', async page => {
+  await loginAs(page, base, 'demo-coach')
+  await go(page, '/match')
+  const card = page.locator('[aria-label="スワイプして選ぶカード"]')
+  for (let i = 0; i < 6 && !(await card.innerText()).includes('♥で成立'); i++) { await page.locator('button[aria-label="見送る"]').click(); await page.waitForTimeout(400) }
+  check((await card.innerText()).includes('♥で成立'), '依頼が届いているチームのカードに「♥で成立」が出る')
+  await page.locator('button[aria-label="応募"]').click(); await page.waitForTimeout(1500)
+  check(await page.getByRole('dialog', { name: 'マッチング成立' }).count(), 'スワイプで♥すると「マッチング成立！」が出る')
+  check(kOf(await demoDB(page), 'k4').status === 'active', '依頼が指導中になる')
+  if (await page.getByRole('dialog', { name: 'マッチング成立' }).count()) { await click(page, 'メッセージを送る'); check(hashPath(page) === '/requests/k4', '「メッセージを送る」でやりとりの画面へ') }
 })
 
 await flow('スワイプの「ひとつ戻す」', async page => {

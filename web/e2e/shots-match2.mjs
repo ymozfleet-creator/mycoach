@@ -1,0 +1,13 @@
+import { serve, launch, newPage, loginAs } from './harness.mjs'
+const { base, close } = await serve(); const b = await launch()
+const { page, ctx, errors } = await newPage(b)
+await loginAs(page, base, 'demo-admin')
+await page.goto(base + '#/match'); await page.waitForTimeout(900)
+await page.locator('button[aria-label="詳しく見る"]').click(); await page.waitForTimeout(900)
+await page.screenshot({ path: '/tmp/match2/team-info.png' })
+await page.goto(base + '#/requests/k3'); await page.waitForTimeout(800)
+await page.getByRole('button', { name: '採用する', exact: true }).click(); await page.waitForTimeout(1500)
+await page.screenshot({ path: '/tmp/match2/team-matched.png' })
+await page.getByRole('button', { name: 'メッセージを送る' }).click(); await page.waitForTimeout(600)
+await page.screenshot({ path: '/tmp/match2/team-after.png' })
+console.log('errors', errors); await ctx.close(); await b.close(); close()
