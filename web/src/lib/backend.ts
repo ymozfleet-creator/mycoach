@@ -1,4 +1,4 @@
-import type { Announcement, Att, Club, ClubEvent, Condition, Contract, Fee, Incident, Message, Notice, Payment, Player, Post, Profile, Report, Review, VerifyDoc, ClubSub, AttNote } from './types'
+import type { OpsData, Announcement, Att, Club, ClubEvent, Condition, Contract, Fee, Incident, Message, Notice, Payment, Player, Post, Profile, Report, Review, VerifyDoc, ClubSub, AttNote } from './types'
 
 export type Unsub = () => void
 export type Cb<T> = (v: T) => void
@@ -81,6 +81,14 @@ export interface Backend {
   resolveReport(id: string): Promise<void>
   /** 事務局が不適切な写真・募集を非表示にする */
   moderate(targetType: Report['targetType'], targetId: string): Promise<void>
+  /** 安全研修の確認テストを提出（サーバーで採点し、全問正解なら修了を記録） */
+  completeTraining(answers: number[]): Promise<void>
+  /** 運営コンソール：一覧データをまとめて読む（事務局のみ） */
+  opsLoad(): Promise<OpsData>
+  /** 運営コンソール：利用停止・解除（理由は監査ログにも残る） */
+  setSuspended(uid: string, on: boolean, note: string): Promise<void>
+  /** 運営コンソール：お問い合わせを対応済みにする */
+  setInquiryDone(id: string): Promise<void>
   watchContracts(uid: string, cb: Cb<Contract[]>): Unsub
   createContract(c: Omit<Contract, 'id'>): Promise<string>
   setContractStatus(id: string, s: Contract['status']): Promise<void>

@@ -134,8 +134,21 @@ export default function App() {
       {be.mode === 'demo' && authUser && (
         <div className="bg-amber-400 py-1 text-center text-[11px] font-bold text-navy">デモ表示中（架空のデータです）</div>
       )}
-      {!authUser ? <Login /> : profile && coachMode && !profile.clubIds?.length ? <Shell /> : !profile || !profile.clubIds?.length || !club ? <OnboardingGate hasClub={!!profile?.clubIds?.length} /> : <Shell />}
+      {!authUser ? <Login /> : profile?.suspended || profile?.deleted ? <Blocked deleted={!!profile.deleted} /> : profile && coachMode && !profile.clubIds?.length ? <Shell /> : !profile || !profile.clubIds?.length || !club ? <OnboardingGate hasClub={!!profile?.clubIds?.length} /> : <Shell />}
     </HashRouter>
+  )
+}
+
+/** 利用停止中・退会済みのアカウント（データの読み書きはルールで止めている） */
+function Blocked({ deleted }: { deleted: boolean }) {
+  const { be } = useApp()
+  return (
+    <div className="mx-auto max-w-md px-6 pt-24 text-center">
+      <p className="text-[20px] font-black">{deleted ? 'このアカウントは退会済みです' : 'このアカウントは現在ご利用いただけません'}</p>
+      <p className="mt-3 text-[14px] leading-relaxed text-ink-2">{deleted ? '再びご利用になる場合は、運営事務局までお問い合わせください。' : '利用規約に基づき、運営事務局がご利用を停止しています。お心当たりがない場合や、ご質問は運営事務局までお問い合わせください。'}</p>
+      <a href="../#contact" className="mt-3 inline-block text-[14px] font-bold text-brand underline">お問い合わせフォーム</a>
+      <button onClick={() => be.signOut()} className="mt-8 h-12 rounded-2xl bg-navy px-6 font-bold text-white">ログアウト</button>
+    </div>
   )
 }
 

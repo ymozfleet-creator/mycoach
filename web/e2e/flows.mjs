@@ -178,6 +178,8 @@ await flow('準備中の指導者：プロフィール→本人確認→研修�
 
   await switchUser(page, 'demo-admin')
   await go(page, '/ops')
+  await page.getByText('本人確認の審査待ち').click(); await page.waitForTimeout(600)
+  check(new URL(page.url()).hash.includes('tab=review'), '概要の「審査待ち」から審査の画面へ移動できる')
   await page.getByText('小林 拓也').first().click(); await page.waitForTimeout(600)
   await click(page, '本人確認を承認する')
   check((await demoDB(page)).users['demo-free'].verified === 'approved', '事務局が承認できる')
@@ -310,6 +312,96 @@ await flow('直接開いた画面の「戻る」・通知からやりとりへ�
   const n = page.getByText('やりとりを見る').first()
   check(await n.count(), '通知に「やりとりを見る」が出る')
   if (await n.count()) { await n.click(); await page.waitForTimeout(600); check(hashPath(page) === '/match', '通知からやりとりの一覧へ移動できる') }
+})
+
+await flow('運営コンソール：概要の数字がデータと一致する', async page => {
+  await loginAs(page, base, 'demo-admin')
+  await go(page, '/ops')
+  const db = await demoDB(page)
+  const t = await text(page)
+  const sum = db.payments.reduce((s, p) => s + p.amount, 0), net = db.payments.reduce((s, p) => s + p.net, 0)
+  const yen = n => '¥' + n.toLocaleString('ja-JP')
+  check(t.includes(yen(sum)) && t.includes(yen(net)) && t.includes(yen(sum - net)), `お金の合計が一致（支払 ${yen(sum)}／指導者へ ${yen(net)}）`)
+  const pending = Object.values(db.users).filter(u => u.verified === 'pending' && !u.deleted).length
+  check(new RegExp(`${pending}\\s*本人確認の審査待ち`).test(t), `審査待ちの数が一致（${pending}）`)
+  check(new RegExp(`${Object.keys(db.clubs).length}\\s*チーム`).test(t), 'チーム数が一致')
+  for (const tab of ['利用者', '審査', '取引', '問合せ', '概要']) { await page.getByRole('button', { name: tab, exact: true }).first().click(); await page.waitForTimeout(400) }
+  check(hashPath(page) === '/ops', 'タブを切り替えても運営コンソールのまま')
+})
+
+await flow('運営コンソール：事務局以外は入れない', async page => {
+  await loginAs(page, base, 'demo-coach')
+  await go(page, '/ops')
+  check((await text(page)).includes('この画面は運営事務局専用です'), '指導者が開いても中身は見えない')
+  check(!(await text(page)).includes('本人確認の審査待ち'), '数字も表示されない')
+})
+
+await flow('運営コンソール：利用停止→本人は使えない→解除', async page => {
+  await loginAs(page, base, 'demo-admin')
+  await go(page, '/ops?tab=users')
+  await page.getByPlaceholder('名前・チーム名で検索').fill('中島')
+  await page.waitForTimeout(300)
+  check((await page.locator('main').innerText()).includes('1人'), '名前で検索できる')
+  await page.getByText('中島 大和').first().click(); await page.waitForTimeout(400)
+  check(await page.getByRole('button', { name: '利用を停止する' }).isDisabled(), '理由を書くまで停止ボタンは押せない')
+  await page.getByPlaceholder(/例：通報を受け/).fill('テスト：規約違反の確認のため')
+  await click(page, '利用を停止する')
+  let db = await demoDB(page)
+  check(db.users.c6.suspended === true, '利用停止が記録される')
+  check((db.audit || []).some(a => a.action === 'suspend' && a.target === 'c6' && a.note.includes('規約違反')), '監査ログに理由つきで残る')
+  await switchUser(page, 'c6')
+  check((await text(page)).includes('このアカウントは現在ご利用いただけません'), '停止された本人には「ご利用いただけません」と表示される')
+  check(!(await page.locator('nav a').count()), '停止中はアプリの画面に入れない')
+  await switchUser(page, 'demo-admin')
+  await go(page, '/ops?tab=users')
+  await page.getByRole('button', { name: '停止中', exact: true }).click(); await page.waitForTimeout(300)
+  await page.getByText('中島 大和').first().click(); await page.waitForTimeout(400)
+  await click(page, '利用停止を解除する')
+  db = await demoDB(page)
+  check(db.users.c6.suspended === false && (db.audit || []).some(a => a.action === 'unsuspend'), '解除できて記録も残る')
+  await switchUser(page, 'c6')
+  check(await page.locator('nav a').count(), '解除後は本人が使える')
+  // 自分自身・事務局は停止できない
+  await switchUser(page, 'demo-admin')
+  await go(page, '/ops?tab=users')
+  await page.getByText('田中 恵').first().click(); await page.waitForTimeout(400)
+  check(!(await page.getByRole('button', { name: '利用を停止する' }).count()), '自分自身は停止できない')
+})
+
+await flow('運営コンソール：お問い合わせ・取引の確認', async page => {
+  await loginAs(page, base, 'demo-admin')
+  await go(page, '/ops?tab=inbox')
+  check((await text(page)).includes('未対応 1件'), '未対応のお問い合わせが出る')
+  check(await page.locator('a[href^="mailto:takahashi%40example.jp"]').count(), 'メールで返信のリンクがある')
+  await click(page, '対応済みにする')
+  const db = await demoDB(page)
+  check(db.inquiries.find(q => q.id === 'q1').status === 'done' && db.audit.some(a => a.action === 'inquiry_done'), '対応済みにでき、記録が残る')
+  check((await text(page)).includes('お問い合わせを対応済みに'), '監査ログの画面に出る')
+  await go(page, '/ops?tab=deals')
+  const n = db.contracts.filter(k => k.clubId).length
+  check((await text(page)).includes(`${n}件（新しい順）`), `取引の件数が一致（${n}件）`)
+  await page.getByRole('button', { name: '指導中', exact: true }).click(); await page.waitForTimeout(300)
+  const act = db.contracts.filter(k => k.clubId && k.status === 'active').length
+  check((await text(page)).includes(`${act}件（新しい順）`), '状況で絞り込める')
+  await page.locator('main [aria-label^="マッチングの進み具合"]').first().click(); await page.waitForTimeout(500)
+  check((await text(page)).includes('支払い（') && (await text(page)).includes('チームの支払い'), '取引の詳細で支払いが見られる')
+  check(!(await page.getByRole('button', { name: /返金/ }).count()), 'お金を動かすボタンはない')
+})
+
+await flow('安全研修：まちがいがあると修了にならない', async page => {
+  await loginAs(page, base, 'demo-free')
+  await go(page, '/training')
+  await click(page, '確認テストへ進む')
+  const wrong = QUIZ_ANS.map((a, i) => i)
+  void wrong
+  const btns = page.locator('main').getByRole('button')
+  // 1問目だけ不正解を選び、残りは正解
+  const first = await btns.allInnerTexts()
+  const firstWrong = first.find(x => x !== QUIZ_ANS[0] && x.length > 4 && !/採点|研修|戻る|テスト/.test(x))
+  await page.getByRole('button', { name: firstWrong, exact: true }).click()
+  for (const ans of QUIZ_ANS.slice(1)) await page.getByRole('button', { name: ans, exact: true }).click()
+  await click(page, '採点する')
+  check(!(await demoDB(page)).users['demo-free'].training, '不正解があると修了にならない')
 })
 
 await browser.close(); close()

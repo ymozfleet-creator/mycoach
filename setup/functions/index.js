@@ -311,6 +311,26 @@ exports.releasePayout = onRequest(
   }
 );
 
+// 安全研修の確認テスト：サーバーで採点し、全問正解のときだけ「修了」を記録する
+// （本人がデータを書き換えて修了にすることはルールで禁止している）
+// 正解の番号。web/src/screens/Training.tsx の QUIZ と同じ順番（web/src/lib/training.test.ts で一致を確認）
+const TRAINING_ANSWERS = [1, 0, 2, 1, 0, 1];
+exports.completeTraining = onRequest(
+  { region: REGION, cors: CORS_ORIGINS },
+  async (req, res) => {
+    if (req.method !== 'POST') { res.status(405).end(); return; }
+    const decoded = await requireAuth(req, res); if (!decoded) return;
+    const ans = (req.body || {}).answers;
+    if (!Array.isArray(ans) || ans.length !== TRAINING_ANSWERS.length || !ans.every(n => Number.isInteger(n) && n >= 0 && n <= 9)) { res.status(400).json({ error: '入力が正しくありません' }); return; }
+    if (!ans.every((n, i) => n === TRAINING_ANSWERS[i])) { res.status(422).json({ error: 'まちがいがあります。見直してください' }); return; }
+    const ref = admin.firestore().collection('users').doc(decoded.uid);
+    const u = await ref.get();
+    if (!u.exists || u.data().role !== 'coach') { res.status(403).json({ error: '指導者として登録してからお試しください' }); return; }
+    await ref.update({ training: true, trainingAt: Date.now() });
+    res.json({ ok: true });
+  }
+);
+
 // 運営が確認しなくても、支払いから7日たった謝金は自動で送金する（指導者が待たされないように）
 exports.autoReleasePayouts = onSchedule({ region: REGION, schedule: '0 10 * * *', timeZone: 'Asia/Tokyo', secrets: [STRIPE_SECRET_KEY] }, async () => {
   const stripe = require('stripe')(STRIPE_SECRET_KEY.value());

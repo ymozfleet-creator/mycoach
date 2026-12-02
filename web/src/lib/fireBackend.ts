@@ -8,7 +8,7 @@ import {
 } from 'firebase/firestore'
 import { auth, db } from './firebase'
 import type { Backend } from './backend'
-import type { Club, Condition, Contract, Payment, Profile, VerifyDoc } from './types'
+import type { AuditLog, Club, Condition, Contract, Inquiry, Payment, Post, Profile, Report, VerifyDoc } from './types'
 import { FUNCTIONS_BASE } from './config'
 import { inviteCode } from './util'
 
@@ -153,6 +153,33 @@ export const fireBackend: Backend = {
     if (type === 'club') await updateDoc(doc(db, 'clubs', id), { photo: '' })
     if (type === 'post') await updateDoc(doc(db, 'club_posts', id), { photo: '', status: 'closed' })
     await addDoc(collection(db, 'audit_logs'), { action: 'moderate_' + type, target: id, by: auth.currentUser?.uid || '', note: '', at: Date.now() })
+  },
+  completeTraining: async answers => {
+    const token = await auth.currentUser?.getIdToken()
+    if (!token) throw new Error('ログインし直してください')
+    const r = await fetch(`${FUNCTIONS_BASE}/completeTraining`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ answers }) })
+    const j = await r.json().catch(() => ({}))
+    if (!r.ok) throw new Error(j.error || '記録できませんでした。時間をおいてお試しください')
+  },
+  // 運営コンソール：ローンチ直後の規模を想定し、各一覧は新しい順に上限つきで読む
+  opsLoad: async () => {
+    // 並べ替えはここで行う（Firestoreの並べ替えは、その項目を持たない古いデータを一覧から落としてしまうため）
+    const get = async <T>(name: string, order: string, n: number) =>
+      list<T>(await getDocs(query(collection(db, name), limit(n)))).sort((a, b) => (Number((b as Record<string, unknown>)[order]) || 0) - (Number((a as Record<string, unknown>)[order]) || 0))
+    const [users, clubs, posts, contracts, payments, inquiries, audit, reports] = await Promise.all([
+      get<Profile>('users', 'createdAt', 1000), get<Club>('clubs', 'createdAt', 500), get<Post>('club_posts', 'at', 500),
+      get<Contract>('contracts', 'at', 1000), get<Payment>('payments', 'ts', 1000), get<Inquiry>('inquiries', 'at', 300),
+      get<AuditLog>('audit_logs', 'at', 300), get<Report>('reports', 'at', 300),
+    ])
+    return { users: users.map(u => ({ ...u, uid: (u as Profile & { id?: string }).uid || (u as unknown as { id: string }).id })), clubs, posts, contracts, payments, inquiries, audit, reports }
+  },
+  setSuspended: async (uid, on, note) => {
+    await updateDoc(doc(db, 'users', uid), { suspended: on, suspendNote: on ? note.slice(0, 300) : '' })
+    await addDoc(collection(db, 'audit_logs'), { action: on ? 'suspend' : 'unsuspend', target: uid, by: auth.currentUser?.uid || '', note: note.slice(0, 300), at: Date.now() })
+  },
+  setInquiryDone: async id => {
+    await updateDoc(doc(db, 'inquiries', id), { status: 'done' })
+    await addDoc(collection(db, 'audit_logs'), { action: 'inquiry_done', target: id, by: auth.currentUser?.uid || '', note: '', at: Date.now() })
   },
   watchContracts: (uid, cb) => {
     let a: Contract[] = [], b: Contract[] = []

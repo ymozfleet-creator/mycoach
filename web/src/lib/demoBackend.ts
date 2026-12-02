@@ -1,5 +1,6 @@
 import type { Backend } from './backend'
-import type { Announcement, Club, ClubEvent, Condition, Contract, Fee, Incident, Message, Notice, Payment, Player, Post, Profile, Report, Review, VerifyDoc } from './types'
+import { trainingPassed } from './trainingKey'
+import type { AuditLog, Inquiry, Announcement, Club, ClubEvent, Condition, Contract, Fee, Incident, Message, Notice, Payment, Player, Post, Profile, Report, Review, VerifyDoc } from './types'
 import { addDays, inviteCode, iso, monthOf, today, uid6 } from './util'
 
 /** デモ：ブラウザ内（localStorage）に保存。営業時のデモや、本番ルール反映前の確認に使う */
@@ -24,6 +25,8 @@ interface DB {
   verify: Record<string, VerifyDoc>
   payments: Payment[]
   reviews: Review[]
+  inquiries?: Inquiry[]
+  audit?: AuditLog[]
 }
 const KEY = 'mcmt_demo_v13'
 export const DEMO_USERS = { admin: 'demo-admin', coach: 'demo-coach', member: 'demo-member', school: 'demo-school', free: 'demo-free' } as const
@@ -148,19 +151,30 @@ function seed(): DB {
 
 let DB_: DB
 function load(): DB {
-  try { const s = localStorage.getItem(KEY); if (s) { const d = JSON.parse(s); if (d.v === 13) return d } } catch { /* noop */ }
+  try { const s = localStorage.getItem(KEY); if (s) { const d = JSON.parse(s); if (d.v === 13) return withOps(d) } } catch { /* noop */ }
   return seed()
 }
+/** 運営コンソールのデモ用データ（お問い合わせ・監査ログ）。古い保存データにも足す */
+function withOps(d: DB): DB {
+  const now = Date.now()
+  d.inquiries ||= [
+    { id: 'q1', name: '高橋 直子', org: '中野区教育委員会 地域クラブ担当', email: 'takahashi@example.jp', role: '自治体・教育委員会', msg: '来年度の休日の部活動の地域展開に向けて、指導者の確保について相談したいです。', at: now - 2 * 3600e3, status: 'new' },
+    { id: 'q2', name: '石井 亮', org: '練馬ジュニアサッカー少年団', email: 'ishii@example.jp', role: 'チームの運営', msg: 'GKコーチを探しています。月2回程度です。', at: now - 3 * 864e5, status: 'done' },
+  ]
+  d.audit ||= [{ id: 'a1', action: 'verify_approve', target: 'demo-coach', by: 'demo-admin', note: '', at: now - 90 * 864e5 }]
+  return d
+}
+const audit = (action: string, target: string, note = '') => { DB_.audit = [{ id: 'a' + Math.random().toString(36).slice(2, 9), action, target, by: DB_.auth || '', note: note.slice(0, 300), at: Date.now() }, ...(DB_.audit || [])] }
 const listeners = new Set<() => void>()
 function save() { try { localStorage.setItem(KEY, JSON.stringify(DB_)) } catch { /* noop */ } listeners.forEach(f => f()) }
 function watch(fn: () => void) { fn(); listeners.add(fn); return () => { listeners.delete(fn) } }
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x))
 const wait = () => new Promise(r => setTimeout(r, 120))
 
-export function resetDemo() { DB_ = seed(); save() }
+export function resetDemo() { DB_ = withOps(seed()); save() }
 export function demoSignIn(uid: string) { DB_.auth = uid; save() }
 
-DB_ = load()
+DB_ = withOps(load())
 
 export const demoBackend: Backend = {
   mode: 'demo',
@@ -238,6 +252,7 @@ export const demoBackend: Backend = {
   decideVerification: async (uid, ok, note, licenseOk) => {
     await wait(); const u = DB_.users[uid]; if (!u) return
     u.verified = ok ? 'approved' : 'none'; u.verifyNote = ok ? '' : note; u.licenseVerified = !!(ok && licenseOk)
+    audit(ok ? 'verify_approve' : 'verify_reject', uid, note)
     DB_.notices.push({ id: uid6(), to: uid, type: 'verify', read: false, at: Date.now(), text: ok ? '本人確認が完了しました。クラブへの応募・依頼の受付ができます' : `本人確認の書類を再提出してください：${note}` })
     save()
   },
@@ -268,11 +283,34 @@ export const demoBackend: Backend = {
   addReport: async r => { await wait(); DB_.reports.push({ ...r, id: uid6() }); save() },
   watchReports: cb => watch(() => cb(clone(DB_.reports.filter(r => r.status === 'new').sort((a, b) => b.at - a.at)))),
   resolveReport: async id => { const r = DB_.reports.find(x => x.id === id); if (r) { r.status = 'done'; save() } },
+  completeTraining: async answers => {
+    await wait()
+    if (!trainingPassed(answers)) throw new Error('まちがいがあります。見直してください')
+    const u = DB_.auth && DB_.users[DB_.auth]
+    if (!u || u.role !== 'coach') throw new Error('指導者として登録してからお試しください')
+    u.training = true; u.trainingAt = Date.now(); save()
+  },
+  opsLoad: async () => {
+    await wait()
+    if (!DB_.auth || !DB_.users[DB_.auth]?.isAdmin) throw new Error('権限がありません')
+    const by = <T extends Record<string, unknown>>(xs: T[], k: string) => [...xs].sort((a, b) => (Number(b[k]) || 0) - (Number(a[k]) || 0))
+    return clone({
+      users: Object.values(DB_.users), clubs: Object.values(DB_.clubs), posts: by(DB_.posts as never[], 'at'), contracts: by(DB_.contracts as never[], 'at'),
+      payments: by(DB_.payments as never[], 'ts'), inquiries: by((DB_.inquiries || []) as never[], 'at'), audit: by((DB_.audit || []) as never[], 'at'), reports: by(DB_.reports as never[], 'at'),
+    })
+  },
+  setSuspended: async (uid, on, note) => {
+    await wait(); const u = DB_.users[uid]; if (!u) return
+    u.suspended = on; u.suspendNote = on ? note.slice(0, 300) : ''
+    audit(on ? 'suspend' : 'unsuspend', uid, note); save()
+  },
+  setInquiryDone: async id => { await wait(); const q = (DB_.inquiries || []).find(x => x.id === id); if (q) { q.status = 'done'; audit('inquiry_done', id); save() } },
   moderate: async (type, id) => {
     await wait()
     if (type === 'user' && DB_.users[id]) DB_.users[id].photo = ''
     if (type === 'club' && DB_.clubs[id]) DB_.clubs[id].photo = ''
     if (type === 'post') { const p = DB_.posts.find(x => x.id === id); if (p) { p.photo = ''; p.status = 'closed' } }
+    audit('moderate_' + type, id)
     save()
   },
   listCoaches: async sport => { await wait(); return clone(Object.values(DB_.users).filter(u => u.role === 'coach' && (u.sports || []).includes(sport))) },

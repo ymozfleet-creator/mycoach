@@ -34,6 +34,10 @@ export interface Profile {
   trainingAt?: number
   verifyNote?: string // 事務局からの差し戻し理由
   isAdmin?: boolean // 運営事務局（審査担当）。Firestoreのルール上、本人は変更できない
+  suspended?: boolean // 利用停止中（事務局だけが設定・解除できる。停止中はデータの読み書きができない）
+  suspendNote?: string // 利用停止の理由（事務局のメモ）
+  deleted?: boolean // 退会済み
+  createdAt?: number
   stripeAccountId?: string
   stripeChargesEnabled?: boolean
 }
@@ -210,3 +214,10 @@ export interface Report { id: string; from: string; targetType: 'user' | 'post' 
 export interface AttNote { id: string; eventId: string; playerId: string; note: string; by: string; at: number }
 
 export type ClubSub = 'feeRequests' | 'facilityRequests' | 'staffChecks' | 'consults'
+
+/** 紹介ページからのお問い合わせ（サーバーが保存。事務局だけが読める） */
+export interface Inquiry { id: string; name: string; org: string; email: string; role: string; msg: string; at: number; status: 'new' | 'done' }
+/** 事務局の操作の記録（追記のみ。更新・削除はできない） */
+export interface AuditLog { id: string; action: string; target: string; by: string; note: string; at: number }
+/** 運営コンソールで使うデータ一式 */
+export interface OpsData { users: Profile[]; clubs: Club[]; posts: Post[]; contracts: Contract[]; payments: Payment[]; inquiries: Inquiry[]; audit: AuditLog[]; reports: Report[] }

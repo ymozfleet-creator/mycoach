@@ -47,8 +47,10 @@ export default function Training() {
     setChecked(true)
     if (!allOk) { toast('まちがいがあります。赤い問題を見直してください'); return }
     setBusy(true)
-    await be.saveProfile({ uid: authUser.uid, training: true, trainingAt: Date.now() })
-    setBusy(false); setStep('done')
+    // 採点と「修了」の記録はサーバーで行う（本人がデータを書き換えて修了にすることはできない）
+    try { await be.completeTraining(ans as number[]); setStep('done') }
+    catch (e) { toast((e as Error).message) }
+    finally { setBusy(false) }
   }
   return (
     <>

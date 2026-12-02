@@ -2,7 +2,12 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    function authed() { return request.auth != null; }
+    // ログイン済みで、利用停止・退会していないこと。すべての読み書きの前提（停止したアカウントは何もできない）
+    function authed() { return request.auth != null && notBlocked(); }
+    function notBlocked() {
+      let p = /databases/$(database)/documents/users/$(request.auth.uid);
+      return !exists(p) || (get(p).data.get('suspended', false) != true && get(p).data.get('deleted', false) != true);
+    }
     // 受取口座ゲートのサーバー強制（settings/platform.requireConnect==true のときのみ有効）
     function connectGateOn() {
       return exists(/databases/$(database)/documents/settings/platform)
@@ -38,7 +43,8 @@ service cloud.firestore {
         return request.resource.data.get('verified','none') == resource.data.get('verified','none')
             || request.resource.data.get('verified','none') == 'pending';
       }
-      allow read: if authed();
+      // 自分のプロフィールは、利用停止中でも読める（「利用停止中です」と表示するため）
+      allow read: if authed() || (request.auth != null && request.auth.uid == uid);
       allow create: if authed() && request.auth.uid == uid
         && request.resource.data.get('verified','none') != 'approved'
         && request.resource.data.get('isAdmin', false) != true
@@ -71,6 +77,9 @@ service cloud.firestore {
             && request.resource.data.get('isAdmin', false) == resource.data.get('isAdmin', false)
             // 資格の確認済みの印は事務局だけが付けられる
             && request.resource.data.get('licenseVerified', false) == resource.data.get('licenseVerified', false)
+            // 安全研修の修了はサーバー（completeTraining）が採点して記録する。本人は変更できない
+            && request.resource.data.get('training', false) == resource.data.get('training', false)
+            && request.resource.data.get('trainingAt', 0) == resource.data.get('trainingAt', 0)
             // 利用停止は事務局だけが解除できる。退会（deleted）は本人が付けることはできても外せない
             && request.resource.data.get('suspended', false) == resource.data.get('suspended', false)
             && (request.resource.data.get('deleted', false) == resource.data.get('deleted', false) || request.resource.data.get('deleted', false) == true)
@@ -402,9 +411,9 @@ service cloud.firestore {
 
     function invite(code) { return get(/databases/$(database)/documents/invites/$(code)).data; }
     match /clubs/{c} {
-      // 会員のみ閲覧可（招待コードを含むため）
-      allow get: if isMember(c);
-      allow list: if false;
+      // 会員のみ閲覧可（招待コードを含むため）。運営事務局は運営コンソールで一覧・閲覧できる
+      allow get: if isMember(c) || isAdmin();
+      allow list: if isAdmin();
       allow create: if authed()
         && request.resource.data.ownerUid == request.auth.uid
         && request.resource.data.adminUids == [request.auth.uid]

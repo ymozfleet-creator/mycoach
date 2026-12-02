@@ -92,7 +92,7 @@ export default function More() {
       <MenuGroup title="設定">
           {isAdmin && <Item icon={<Building2 size={18} />} label="チームの設定" onClick={() => setSheet('club')} />}
           {isAdmin && <Item icon={<Plus size={18} />} label="チームを追加する（複数チームの運営・運営団体向け）" onClick={() => { setTeamErr(''); setSheet('addTeam') }} />}
-          {isOps && <Item icon={<UserCheck size={18} />} label="運営事務局：本人確認の審査" onClick={() => nav('/ops')} />}
+          {isOps && <Item icon={<UserCheck size={18} />} label="運営コンソール（事務局）" onClick={() => nav('/ops')} />}
       </MenuGroup>
 
       <Section title="アプリ">
