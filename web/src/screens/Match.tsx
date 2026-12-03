@@ -1,6 +1,6 @@
 import { ReactNode, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { BadgeCheck, CalendarDays, Check, ChevronDown, GraduationCap, Handshake, Heart, MapPin, Megaphone, MessageCircle, PartyPopper, Search, SlidersHorizontal, Sparkles, Star, TriangleAlert, Wallet } from 'lucide-react'
+import { X, BadgeCheck, CalendarDays, Check, ChevronDown, GraduationCap, Handshake, Heart, MapPin, Megaphone, MessageCircle, PartyPopper, Search, SlidersHorizontal, Sparkles, Star, TriangleAlert, Wallet } from 'lucide-react'
 import { useApp } from '../lib/store'
 import { ReportButton } from '../components/ReportButton'
 import { Avatar, Badge, Button, Card, Empty, PageHeader, Ring, Segmented, Sheet, Skeleton, cx, stagger } from '../components/ui'
@@ -22,6 +22,25 @@ function usePassed(uid?: string) {
 }
 
 /* ---------- マッチングのしくみ（初回は開いた状態） ---------- */
+/** はじめての方への3行の使い方（「わかった」で閉じる。この端末で一度閉じたら出さない） */
+const TIP_KEY = 'mcmt_tip_match'
+function FirstTip({ coach }: { coach: boolean }) {
+  const [show, setShow] = useState(() => { try { return !localStorage.getItem(TIP_KEY) } catch { return true } })
+  if (!show) return null
+  const close = () => { try { localStorage.setItem(TIP_KEY, '1') } catch { /* 保存できない環境では毎回表示 */ } setShow(false) }
+  const rows: [ReactNode, string, string][] = [
+    [<span key="h" className="grid h-8 w-8 place-items-center rounded-full bg-brand text-white"><Heart size={15} fill="currentColor" /></span>, coach ? '♥で応募' : '♥で依頼', coach ? '気になる募集に、ボタンひとつで応募できます' : '来てほしい指導者に、ボタンひとつで依頼できます'],
+    [<span key="x" className="grid h-8 w-8 place-items-center rounded-full bg-white text-slate-500 shadow-card"><X size={15} strokeWidth={3} /></span>, '✕で見送り', '合わなければ次へ。「戻す」でやり直せます'],
+    [<span key="m" className="grid h-8 w-8 place-items-center rounded-full bg-lime text-navy"><MessageCircle size={15} /></span>, 'お互いに♥で成立', '成立したら、メッセージで日時と場所を決めるだけ'],
+  ]
+  return (
+    <div role="note" aria-label="使い方" className="mb-3 animate-up rounded-xl2 bg-white p-4 shadow-card">
+      <div className="mb-2.5 flex items-center justify-between"><b className="text-[15px]">使い方はかんたん3つだけ</b><button onClick={close} className="rounded-full bg-brand-50 px-3 py-1 text-[13px] font-bold text-brand">わかった</button></div>
+      <div className="space-y-2.5">{rows.map(([ic, t, d]) => <div key={t} className="flex items-center gap-3">{ic}<div className="min-w-0 text-[13px] leading-snug"><b className="block text-[14px]">{t}</b><span className="text-ink-2">{d}</span></div></div>)}</div>
+    </div>
+  )
+}
+
 function HowItWorks({ coach }: { coach: boolean }) {
   const key = 'mcmt_howto_seen'
   const [open, setOpen] = useState(false)
@@ -209,6 +228,7 @@ function CoachMatch() {
       <div className="mt-3 space-y-3">
         {tab === 'list' ? <ContractBoard /> : (
           <>
+            <FirstTip coach />
             {!ready && <CoachSetup line />}
             <FilterBar count={flt.count} total={deck.length} onOpen={() => setFOpen(true)} />
             {posts === null ? <Skeleton className="h-[440px]" /> : (
@@ -356,6 +376,7 @@ function ClubMatch() {
       <div className="mt-3 space-y-3">
         {tab === 'list' ? <ContractBoard /> : (
           <>
+            <FirstTip coach={false} />
             <FilterBar count={flt.count} total={deck.length} onOpen={() => setFOpen(true)} />
             {list === null ? <Skeleton className="h-[440px]" /> : (
               <SwipeDeck

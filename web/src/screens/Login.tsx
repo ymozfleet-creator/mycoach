@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { CalendarCheck, HeartPulse, ShieldCheck, Wallet, Handshake } from 'lucide-react'
+import { MatchScene } from '../components/MatchScene'
 import { Button, Field, inputCls } from '../components/ui'
 import { useApp } from '../lib/store'
 import { DEMO_USERS, demoSignIn, resetDemo } from '../lib/demoBackend'
 import { opsMode } from '../lib/features'
 import { readIntent } from '../lib/intent'
+import { PREVIEW } from '../lib/config'
 
 const authMsg = (e: unknown) => {
   const c = (e as { code?: string })?.code || ''
@@ -55,6 +57,7 @@ export default function Login() {
         <div className="pointer-events-none absolute -bottom-32 -left-20 h-72 w-72 rounded-full bg-lime opacity-10 blur-3xl" />
         <div className="relative mx-auto max-w-md">
           <div className="text-[15px] font-black tracking-wide">My<span className="text-lime">COACH</span>-My<span className="text-lime">TEAM</span></div>
+          {opsMode() ? <>
           <h1 className="mt-6 text-[30px] font-black leading-tight">{opsMode() ? <>部活動・地域クラブを、<br />スマホひとつで。</> : <>指導者と、チームを、<br />つなぐ。</>}</h1>
           <div className="mt-6 grid grid-cols-2 gap-2 text-[13px]">
             {[
@@ -74,12 +77,22 @@ export default function Login() {
               return <div key={i} className="flex items-center gap-2 rounded-2xl bg-white/10 px-3 py-2.5"><Icon size={16} className="text-lime" />{t as string}</div>
             })}
           </div>
+          </> : <>
+            <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 py-1 pl-1 pr-3 text-[12px] font-bold"><span className="rounded-full bg-lime px-2.5 py-0.5 text-navy">マッチングサービス</span><span className="whitespace-nowrap"><span className="max-[400px]:hidden">地域スポーツの</span>チーム × 指導者</span></div>
+            <h1 className="mt-4 text-[clamp(24px,7.4vw,30px)] font-black leading-tight">チームと指導者の<br /><span className="whitespace-nowrap"><span className="text-lime">マッチング</span>サービス</span></h1>
+            {/* チームと指導者が出会う場面（紹介ページと同じ絵。最初の画面で何のサービスかがわかるように） */}
+            <MatchScene />
+            <div className="mt-4 flex flex-wrap gap-1.5 text-[12px] font-bold">
+              {['探す・募集する', 'お互いに♥でマッチング', '指導スタート'].map((t, i) => <span key={t} className="rounded-full border border-white/15 bg-white/10 px-2.5 py-1"><span className="mr-1 text-lime">{i + 1}</span>{t}</span>)}
+            </div>
+          </>}
           <a href="../" className="mt-4 inline-block text-[13px] font-bold text-white/80 underline underline-offset-4">サービスの紹介を見る →</a>
         </div>
       </div>
 
       <div className="rounded-t-[32px] bg-canvas px-5 pb-[calc(env(safe-area-inset-bottom)+32px)] pt-6 text-ink">
         <div className="mx-auto max-w-md">
+          {PREVIEW ? <p className="rounded-2xl bg-amber-50 p-4 text-[14px] leading-relaxed text-amber-900"><b>画面確認用のプレビュー版です。</b>本物のログインや登録はできません。下の「登録せずに試す」から、架空のデータで操作してください。</p> : <>
           <div className="mb-5 flex rounded-2xl bg-slate-200/70 p-1">
             {(['login', 'signup'] as const).map(t => (
               <button key={t} role="tab" aria-selected={tab === t} onClick={() => { setTab(t); setErr('') }} className={`h-10 flex-1 rounded-xl text-[14px] font-bold transition ${tab === t ? 'bg-white shadow-sm' : 'text-ink-2'}`}>{t === 'login' ? 'ログイン' : 'はじめて使う'}</button>
@@ -92,9 +105,7 @@ export default function Login() {
           {tab === 'signup' && (
             <div className="mb-4 rounded-2xl bg-brand-50 p-3 text-[13px] leading-relaxed text-ink-2">
               <b className="text-ink">はじめての方へ</b><br />
-              ・保護者・生徒の方：クラブから届いた<b>招待コード</b>を用意してください<br />
-              ・指導者の方：コードがなくても登録できます<br />
-              ・クラブを運営する方：登録後にクラブを作ると、招待コードが発行されます
+              {opsMode() ? <>・保護者・生徒の方：クラブから届いた<b>招待コード</b>を用意してください<br />・指導者の方：コードがなくても登録できます<br />・クラブを運営する方：登録後にクラブを作ると、招待コードが発行されます</> : <>・チームを運営する方：登録後にチーム名・種目・活動場所を入力すると、すぐ指導者を探せます<br />・指導者の方：登録は無料です。本人確認と安全研修を終えると応募できます</>}
             </div>
           )}
           <Button block size="lg" loading={busy} onClick={submit} disabled={!email || !pass}>{tab === 'login' ? 'ログイン' : '登録してはじめる'}</Button>
@@ -105,6 +116,7 @@ export default function Login() {
           <p className="mt-3 text-center text-[12px] text-ink-3">続けると<a href="../legal.html#terms" target="_blank" rel="noopener" className="underline">利用規約</a>・<a href="../legal.html#privacy" target="_blank" rel="noopener" className="underline">プライバシーポリシー</a>に同意したものとします</p>
           {tab === 'login' && <button onClick={reset} className="mx-auto mt-4 block text-[13px] text-ink-2 underline">パスワードを忘れた方</button>}
 
+          </>}
           <div className="mt-8 rounded-xl2 border border-dashed border-slate-300 bg-white p-4">
             <p className="text-[14px] font-bold">登録せずに試す（デモ）</p>
             <p className="mt-0.5 text-[12px] text-ink-2">架空のチームで、それぞれの立場の画面を体験できます。</p>

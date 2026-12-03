@@ -3,3 +3,6 @@
 export const APP_CHECK_SITE_KEY = ''
 
 export const FUNCTIONS_BASE = 'https://asia-northeast1-mycoach-c15ae.cloudfunctions.net'
+
+/** 画面確認用のプレビュー版（デモ専用）。`VITE_PREVIEW=1` でビルドしたときだけ true。本番のビルドには影響しない */
+export const PREVIEW = import.meta.env.VITE_PREVIEW === '1'

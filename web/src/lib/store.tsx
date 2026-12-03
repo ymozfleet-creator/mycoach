@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { PREVIEW } from './config'
 import { FEATURES, opsMode } from './features'
 import type { Backend } from './backend'
 import { demoBackend } from './demoBackend'
@@ -6,7 +7,7 @@ import type { Announcement, Club, ClubEvent, Condition, Contract, Fee, Incident,
 import { addDays, fetchWeather, iso, monthOf, today, type WxHour } from './util'
 
 const MODE_KEY = 'mcmt_mode'
-export function getMode(): 'firebase' | 'demo' { try { return localStorage.getItem(MODE_KEY) === 'demo' ? 'demo' : 'firebase' } catch { return 'firebase' } }
+export function getMode(): 'firebase' | 'demo' { if (PREVIEW) return 'demo'; try { return localStorage.getItem(MODE_KEY) === 'demo' ? 'demo' : 'firebase' } catch { return 'firebase' } }
 export function setMode(m: 'firebase' | 'demo') { try { localStorage.setItem(MODE_KEY, m) } catch { /* noop */ } }
 
 interface Ctx {
@@ -144,7 +145,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [msg, setMsg] = useState<string | null>(null)
   const t = useRef<number>()
   const toast = useCallback((m: string) => { setMsg(m); clearTimeout(t.current); t.current = window.setTimeout(() => setMsg(null), 2600) }, [])
-  const switchMode = useCallback((m: 'firebase' | 'demo') => { setMode(m); setBeReady(false); setModeState(m) }, [])
+  // すでに同じモードのときは読み込み中に戻さない（戻すと準備完了にならず、読み込み画面のまま止まる）
+  const switchMode = useCallback((m: 'firebase' | 'demo') => { setMode(m); if (m === mode) return; setBeReady(false); setModeState(m) }, [mode])
 
   const myPlayers = useMemo(() => (authUser ? players.filter(p => p.guardianUids.includes(authUser.uid)) : []), [players, authUser?.uid])
 

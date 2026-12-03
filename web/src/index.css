@@ -7,3 +7,7 @@ body { font-family: "Noto Sans JP", "Hiragino Sans", Meiryo, system-ui, sans-ser
 .no-scrollbar { scrollbar-width: none; } .no-scrollbar::-webkit-scrollbar { display: none; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 @media print { nav, header button, .no-print { display: none !important; } body { background: #fff; } }
+
+/* 日本語の改行は文節の切れ目で（単語の途中で改行しない）。対応していないブラウザでは通常の改行 */
+body { word-break: auto-phrase; line-break: strict }
+h1, h2, h3 { text-wrap: balance }

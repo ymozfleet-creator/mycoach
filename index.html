@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>MyCOACH-MyTEAM｜指導者と、チームを、つなぐ。</title>
+<title>MyCOACH-MyTEAM｜チームと指導者のマッチングサービス</title>
 <meta name="description" content="地域クラブ・少年団・クラブチーム・部活動と、本人確認・安全研修を済ませた指導者をつなぐマッチングサービス。探す・募集する・やりとり・謝金の支払いまでアプリで完結。初期費用・月額固定費0円。">
-<meta property="og:title" content="MyCOACH-MyTEAM｜指導者と、チームを、つなぐ。">
+<meta property="og:title" content="MyCOACH-MyTEAM｜チームと指導者のマッチングサービス">
 <meta property="og:description" content="本人確認・安全研修済みの指導者と、地域のチームをつなぐマッチングサービス。">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://mycoach-myteam.com/assets/lp/team_match.webp">
@@ -37,6 +37,8 @@ a{color:inherit}img{max-width:100%;display:block}
 .en{font-size:12px;font-weight:900;letter-spacing:.2em;color:var(--blue)}
 h2{font-size:clamp(26px,3.6vw,40px);line-height:1.4;font-weight:900;letter-spacing:.01em}
 h1,h2,h3{word-break:auto-phrase;text-wrap:balance}
+/* 日本語の改行は文節の切れ目で（「やり／とり」のような途中での改行を防ぐ）。nw は1語として改行しない */
+body{word-break:auto-phrase;line-break:strict}.nw{white-space:nowrap;display:inline-block}
 h2 em{font-style:normal;background:linear-gradient(transparent 62%,rgba(183,240,60,.75) 62%)}
 .sec{padding:110px 0}.sec.bg{background:var(--bg)}
 .head{text-align:center;max-width:720px;margin:0 auto 56px}.head p{margin-top:14px;color:var(--sub)}
@@ -247,6 +249,77 @@ footer a{text-decoration:none;margin-right:14px}footer a:hover{text-decoration:u
 @media (max-width:980px){.doors{grid-template-columns:1fr}}
 .price.hot:after{content:none}
 </style>
+
+<style>
+/* 2026-12 ファーストビュー：マッチングの瞬間そのものを大きく見せる
+   VOICE  明るく力強い。スポーツの試合前の高揚感
+   IDEA   コートの上で、チームの募集カードと指導者のカードが出会い「マッチング成立」する瞬間
+   PICTURE 2枚のカードが左右から寄り、中央でハートと相性スコアが弾ける
+   COLOUR 濃紺のコート・ライム（成立）・ブルー（チーム）・グリーン（指導者）
+   LAYOUT スマホ：見出し→絵→ボタン（ボタンまで1画面）／PC：左に文字とボタン、右に絵 */
+.hero{padding-top:118px}
+.hero:after{content:"";position:absolute;inset:auto 0 0 0;height:62%;pointer-events:none;opacity:.5;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 500' fill='none' stroke='%23ffffff' stroke-opacity='.09' stroke-width='3'%3E%3Crect x='40' y='40' width='1120' height='520' rx='8'/%3E%3Cline x1='600' y1='40' x2='600' y2='560'/%3E%3Ccircle cx='600' cy='300' r='90'/%3E%3Crect x='40' y='190' width='210' height='220'/%3E%3Crect x='950' y='190' width='210' height='220'/%3E%3Cpath d='M250 160a150 150 0 0 1 0 280M950 160a150 150 0 0 0 0 280'/%3E%3C/svg%3E") center bottom/1200px auto no-repeat}
+.hero-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);grid-template-areas:"copy vis" "act vis";align-items:center;row-gap:8px;position:relative;z-index:1}
+.h-copy{grid-area:copy;align-self:end}.h-act{grid-area:act;align-self:start}.ms{grid-area:vis}
+.hero h1{font-size:clamp(34px,4.3vw,56px);line-height:1.15}
+.h-lead{margin:18px 0 0;font-size:clamp(15px,1.4vw,18px);line-height:1.7;opacity:.85;max-width:30em}
+.steps3{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px;font-size:13px;font-weight:700}
+.steps3 span{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:6px 12px}
+.steps3 i{font-style:normal;color:var(--lime);margin-right:5px}
+/* マッチングの舞台 */
+.ms{position:relative;height:380px}
+.ms .card{position:absolute;top:30px;width:min(290px,47%);background:#fff;color:var(--ink);border-radius:22px;overflow:hidden;box-shadow:0 30px 60px rgba(0,0,0,.4)}
+.ms .team{left:2%;transform:rotate(-7deg);animation:inL .8s cubic-bezier(.2,.9,.25,1.15) both}
+.ms .coach{right:2%;transform:rotate(7deg);animation:inR .8s cubic-bezier(.2,.9,.25,1.15) .12s both}
+.ms .top{height:118px;position:relative;display:flex;align-items:flex-end;padding:12px 14px;color:#fff}
+.ms .team .top{background:linear-gradient(160deg,#1D4ED8,#0F2A4A)}
+.ms .coach .top{background:linear-gradient(160deg,#16A34A,#0F2A4A);justify-content:center;align-items:center}
+.ms .court{position:absolute;inset:14px 14px auto auto;width:62px;height:62px}
+.ms .tag{font-size:11px;font-weight:900;background:rgba(255,255,255,.18);border-radius:999px;padding:3px 9px}
+.ms .ava{width:78px;height:78px;border-radius:50%;border:4px solid #fff;overflow:hidden;background:#DBEAFE}
+.ms .body{padding:12px 14px 14px}
+.ms .k{font-size:11px;font-weight:900}.ms .team .k{color:var(--blue)}.ms .coach .k{color:#16A34A}
+.ms .ttl{margin-top:3px;font-size:15px;font-weight:900;line-height:1.35}
+.ms .sub{margin-top:3px;font-size:12px;color:var(--sub)}
+.ms .chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}
+.ms .chips span{font-size:11px;font-weight:700;background:#F1F5F9;border-radius:8px;padding:3px 7px;white-space:nowrap}
+.ms .chips .ok{background:#DCFCE7;color:#15803D}
+.ms .center{position:absolute;left:50%;top:118px;transform:translateX(-50%);z-index:3;display:grid;justify-items:center;gap:10px}
+.ms .heart{width:96px;height:96px;border-radius:50%;display:grid;place-items:center;background:var(--lime);color:var(--navy);box-shadow:0 0 0 10px rgba(183,240,60,.2),0 0 0 22px rgba(183,240,60,.08),0 20px 40px rgba(0,0,0,.35);animation:pop .6s cubic-bezier(.2,1.6,.4,1) .75s both}
+.ms .heart svg{width:44px;height:44px}
+.ms .won{background:#fff;color:var(--navy);font-weight:900;font-size:16px;border-radius:999px;padding:8px 16px;white-space:nowrap;box-shadow:0 14px 30px rgba(0,0,0,.3);animation:up .5s ease 1.15s both}
+.ms .score{display:flex;align-items:center;gap:8px;background:rgba(15,42,74,.85);border:1px solid rgba(255,255,255,.18);color:#fff;border-radius:14px;padding:6px 12px 6px 6px;font-size:12px;font-weight:700;animation:up .5s ease 1.4s both}
+.ms .score b{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:conic-gradient(var(--lime) 0 87%,rgba(255,255,255,.15) 0);font-size:13px}
+.ms .score b i{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#0F2A4A;font-style:normal}
+.ms .spark{position:absolute;left:50%;top:166px;width:8px;height:8px;border-radius:50%;background:var(--lime);opacity:0;animation:spark .9s ease-out .85s both}
+.ms .note{position:absolute;left:0;right:0;top:350px;text-align:center;font-size:11px;opacity:.55}
+@keyframes inL{from{transform:translateX(-90px) rotate(-16deg);opacity:0}}
+@keyframes inR{from{transform:translateX(90px) rotate(16deg);opacity:0}}
+@keyframes pop{from{transform:scale(0);opacity:0}}
+@keyframes up{from{transform:translateY(10px);opacity:0}}
+@keyframes spark{0%{opacity:1;transform:translate(-50%,-50%)}100%{opacity:0;transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y)))}}
+@media (max-width:980px){
+  .hero{padding-top:96px}
+  .hero-grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"copy" "vis" "act";text-align:center;row-gap:0}
+  .h-lead{margin-inline:auto}.steps3{justify-content:center}
+  .ms{height:380px;max-width:560px;width:100%;margin:0 auto}.ms .note{top:auto;bottom:0}
+}
+@media (max-width:560px){
+  .hero{padding-top:84px}.hero h1{font-size:clamp(26px,8.2vw,36px);margin-top:14px}
+  .h-lead{display:none}
+  .ms{height:300px;margin-top:6px}.ms .note{top:auto;bottom:0}
+  .ms .card{top:28px;width:47%;border-radius:18px}
+  .ms .top{height:80px;padding:9px 10px}.ms .court{width:42px;height:42px;inset:10px 10px auto auto}.ms .ava{width:56px;height:56px;border-width:3px}
+  .ms .body{padding:9px 10px 11px}.ms .ttl{font-size:13px}.ms .sub{font-size:11px}.ms .chips span{font-size:10px;padding:2px 6px}
+  .ms .center{top:100px;gap:6px}.ms .heart{width:60px;height:60px;box-shadow:0 0 0 7px rgba(183,240,60,.2),0 14px 30px rgba(0,0,0,.35)}.ms .heart svg{width:28px;height:28px}
+  .ms .won{font-size:14px;padding:6px 12px}.ms .score{font-size:12px}.ms .sl{display:none}
+  .ms .spark{top:150px}
+  .ctas{margin-top:14px}
+}
+@media (prefers-reduced-motion:reduce){.ms *{animation:none!important}.ms .spark{display:none}}
+@media (max-width:400px){.pw{display:none}.ms .sub{display:none}.mt-phones{gap:10px}.mt-phones .phone{width:min(150px,44vw);border-radius:26px;padding:7px}.mt-phones .phone img{border-radius:20px}}
+</style>
 </head>
 <body>
 <header id="hd">
@@ -260,24 +333,31 @@ footer a{text-decoration:none;margin-right:14px}footer a:hover{text-decoration:u
 <main>
 <section class="hero">
   <div class="wrap hero-grid">
-    <div>
-      <span class="pill"><i>マッチング</i>地域のチーム × 指導者</span>
-      <h1><span class="ib">指導者と、</span><span class="ib">チームを、</span><br><em>つなぐ。</em></h1>
-      <p class="lead">指導者が見つからないチームと、教える場を探している指導者。条件の合う相手を探して、やりとりして、謝金の支払いまで。ひとつのアプリで完結します。</p>
+    <div class="h-copy">
+      <span class="pill"><i>マッチングサービス</i><span class="nw"><span class="pw">地域スポーツの</span>チーム × 指導者</span></span>
+      <h1><span class="ib">チームと指導者の</span><br><em class="nw">マッチングサービス</em></h1>
+      <p class="h-lead">指導者を探しているチームと、教える場所を探している指導者。相性の合う相手が見つかったら、その場でマッチング成立。やりとりも謝金の支払いも、ひとつのアプリで。</p>
+    </div>
+    <div class="ms" role="img" aria-label="チームの募集カードと指導者のカードが出会い、相性87でマッチングが成立するイメージ">
+      <div class="card team">
+        <div class="top"><svg class="court" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="#F07A2A"/><path d="M4 32h56M32 4v56M12 12q14 20 0 40M52 12q-14 20 0 40" stroke="#7A3A10" stroke-width="3" fill="none"/></svg><span class="tag">指導者を募集中</span></div>
+        <div class="body"><div class="k">チーム</div><div class="ttl">土曜午前の練習を担当できる方</div><div class="sub">中学生・バスケットボール</div><div class="chips"><span>土 9:00〜</span><span>中野区</span><span>1回 ¥6,000</span></div></div>
+      </div>
+      <div class="card coach">
+        <div class="top"><div class="ava"><svg viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" fill="#DBEAFE"/><path d="M18 120c4-24 20-34 42-34s38 10 42 34z" fill="#2563EB"/><rect x="52" y="70" width="16" height="18" rx="6" fill="#F2C9A5"/><circle cx="60" cy="54" r="22" fill="#F2C9A5"/><path d="M37 52c0-16 10-26 23-26s23 10 23 26c-6-8-14-12-23-12s-17 4-23 12z" fill="#2B2B2B"/><circle cx="52" cy="56" r="2.4" fill="#2b2b2b"/><circle cx="68" cy="56" r="2.4" fill="#2b2b2b"/><path d="M53 65q7 5 14 0" stroke="#b55" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg></div></div>
+        <div class="body"><div class="k">指導者</div><div class="ttl">指導歴8年・基礎と守備が得意</div><div class="sub">土日に指導できます</div><div class="chips"><span class="ok">本人確認済み</span><span class="ok">安全研修 修了</span></div></div>
+      </div>
+      <span class="spark" style="--x:-70px;--y:-40px"></span><span class="spark" style="--x:70px;--y:-46px"></span><span class="spark" style="--x:-56px;--y:44px"></span><span class="spark" style="--x:60px;--y:40px"></span><span class="spark" style="--x:0px;--y:-74px"></span><span class="spark" style="--x:-90px;--y:6px"></span><span class="spark" style="--x:92px;--y:2px"></span>
+      <div class="center"><div class="won">マッチング成立！</div><div class="heart"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.2 5.3 3 1.7-1.8 3.2-3 5.3-3 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg></div><div class="score"><b><i>87</i></b><span>相性<span class="sl">：距離・曜日・得意分野が一致</span></span></div></div>
+      <div class="note">画面はイメージです（架空のデータ）</div>
+    </div>
+    <div class="h-act">
       <div class="ctas">
         <a class="btn btn-lime" href="app/#/?role=team">チームの方：指導者を探す →</a>
         <a class="btn btn-line" href="app/#/?role=coach">指導者の方：無料で登録</a>
       </div>
+      <div class="steps3"><span><i>1</i>探す・募集する</span><span><i>2</i>お互いに♥で成立</span><span><i>3</i>指導スタート</span></div>
       <div class="assure"><span>初期費用・月額固定費 0円</span><span>全員が本人確認・安全研修済み</span><span>謝金は事務局が預かって送金</span></div>
-    </div>
-    <div class="stage" aria-hidden="true">
-      <div class="phone p2"><img src="assets/lp/team_home.webp" alt=""></div>
-      <div class="phone p3"><img src="assets/lp/coach_match.webp" alt=""></div>
-      <div class="phone p1"><img src="assets/lp/team_match.webp" alt=""></div>
-      <div class="chip c1"><span class="ic" style="background:#EAF2FF">🤝</span><span>指導者から応募が届きました<small>本人確認・安全研修 済み</small></span></div>
-      <div class="chip c2"><span class="ic" style="background:#DCFCE7">✓</span><span>依頼を引き受けました<small>土曜午前の練習指導</small></span></div>
-      <div class="chip c3"><span class="ic" style="background:#F3E8FF">💳</span><span>謝金の支払いが完了<small>指導の確認後に送金</small></span></div>
-      <div class="chip c4"><span class="ic" style="background:#FEF3C7">⭐</span><span>相性 87<small>距離・曜日・得意分野が一致</small></span></div>
     </div>
   </div>
   <div class="hero-band">
@@ -294,14 +374,12 @@ footer a{text-decoration:none;margin-right:14px}footer a:hover{text-decoration:u
 
 <section id="how" class="sec">
   <div class="wrap">
-    <div class="head rv"><div class="en">HOW IT WORKS</div><h2>出会いから、<em>支払いまで</em>。</h2><p>電話やメールでの調整、口約束、現金の手渡し。指導者との「つながり方」を、まるごとアプリに置きかえます。</p></div>
+    <div class="head rv"><div class="en">HOW IT WORKS</div><h2>使い方は、<em>3ステップ</em>だけ。</h2><p>電話やメールでの調整も、現金の手渡しもいりません。探して、♥して、指導がはじまります。</p></div>
     <div class="mt-grid">
       <ol class="mt-steps rv">
-        <li><b>探す・募集する</b><span>チームは条件に合う指導者をスワイプで探して依頼。募集を出して応募を待つこともできます。指導者はチームの募集を探して応募します。</span></li>
-        <li><b>相性で絞り込む</b><span>距離・活動曜日・得意な指導・対象の年代・謝金の希望から「相性」を出し、合う順に並べます。</span></li>
-        <li><b>やりとりして決める</b><span>アプリ内のメッセージで条件をすり合わせ。採用・引き受けで、指導者がチームに加わります。</span></li>
-        <li><b>謝金はアプリで支払い</b><span>チームはカードで支払い。謝金は事務局がいったん預かり、指導の確認後に指導者へ送金します。</span></li>
-        <li><b>評価して、次につなぐ</b><span>指導が終わったらチームが評価。評価と指導回数が、指導者の信頼として積み上がります。</span></li>
+        <li><b>探す・募集する</b><span>チームは指導者を、指導者はチームの募集を、相性の高い順にスワイプで見て、気になる相手に♥。チームは募集を出して待つこともできます。</span></li>
+        <li><b>お互いに♥でマッチング成立</b><span>相手が♥を返したら成立。あとはメッセージで、初回の日時と場所を決めるだけです。</span></li>
+        <li><b>指導スタート・謝金はアプリで</b><span>チームはカードで支払い、事務局が預かって指導の確認後に指導者へ送金。終わったら評価して、次につなげます。</span></li>
       </ol>
       <div class="mt-phones rv">
         <figure><div class="phone"><img src="assets/lp/team_match.webp" alt="チームが指導者をスワイプで探す画面" loading="lazy"></div><figcaption>チーム：指導者を探す</figcaption></figure>
@@ -390,6 +468,7 @@ footer a{text-decoration:none;margin-right:14px}footer a:hover{text-decoration:u
   <div class="wrap">
     <div class="head rv"><div class="en">FAQ</div><h2>よくある質問</h2></div>
     <div class="faq rv">
+      <details open><summary>登録にどれくらいかかりますか？</summary><p>約1分です。チームはお名前・チーム名・種目・地域だけ、指導者はお名前・種目・地域だけで登録でき、すぐに相手を探しはじめられます。指導者が応募や依頼の受付をするには、そのあと本人確認（身分証の写真を送るだけ）と安全研修（約10分）が必要です。</p></details>
       <details><summary>登録せずに試すことはできますか？</summary><p>はい。<a href="app/">ログイン画面</a>の「登録せずに試す（デモ）」から、チームの運営と指導者の両方の画面を操作できます。</p></details>
       <details><summary>どんなチームが使えますか？</summary><p>地域クラブ、スポーツ少年団、クラブチーム、社会人チーム、部活動など、指導者を探しているチームであれば種類を問わずお使いいただけます。</p></details>
       <details><summary>自治体で複数のチームをまとめて使えますか？</summary><p>はい。運営者のアカウントでチームを追加し、切り替えて管理できます。募集には運営団体名を表示できます。導入のご相談は<a href="#contact">こちら</a>からどうぞ。</p></details>
