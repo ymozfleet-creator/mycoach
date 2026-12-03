@@ -50,7 +50,7 @@ export async function newPage(browser) {
 
 const KEY = 'mcmt_demo_v13'
 /** デモのデータを初期状態にして、指定の利用者でログインした状態にする */
-export async function loginAs(page, base, uid, { reset = true } = {}) {
+export async function loginAs(page, base, uid, { reset = true, tip = false } = {}) {
   await page.goto(base)
   if (reset) { await page.evaluate(() => localStorage.clear()); await page.goto(base) }
   await page.waitForTimeout(400)
@@ -60,10 +60,12 @@ export async function loginAs(page, base, uid, { reset = true } = {}) {
     await page.getByRole('button', { name: 'チームの運営', exact: true }).click()
     await page.waitForTimeout(900)
   }
-  await page.evaluate(({ k, uid }) => {
+  await page.evaluate(({ k, uid, tip }) => {
     const d = JSON.parse(localStorage.getItem(k))
     d.auth = uid; localStorage.setItem(k, JSON.stringify(d)); localStorage.setItem('mcmt_mode', 'demo')
-  }, { k: KEY, uid })
+    // はじめての使い方は画面に重なるので、使い方そのものを確かめるとき（tip: true）以外は閉じた状態にする
+    if (tip) localStorage.removeItem('mcmt_tip_match'); else localStorage.setItem('mcmt_tip_match', '1')
+  }, { k: KEY, uid, tip })
   await page.goto(base + '#/'); await page.reload(); await page.waitForTimeout(1000)
   const now = await page.evaluate(k => JSON.parse(localStorage.getItem(k)).auth, KEY)
   if (now !== uid) throw new Error(`ログインの切り替えに失敗（${now}）`)

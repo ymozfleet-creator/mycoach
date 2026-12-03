@@ -91,7 +91,6 @@ export function SwipeDeck<T extends { id: string }>({ items, render, onLike, onP
           </div>
         ))}
       </div>
-      <p className="mt-2 text-center text-[11px] text-ink-3">右にスワイプで{likeLabel}・左で{passLabel}・カードをタップで詳しく</p>
     </div>
   )
 }

@@ -30,7 +30,7 @@ export default function News() {
           )) : <Empty icon={<Megaphone />} title="お知らせはまだありません" />
         ) : (
           notices.length ? notices.map(n => (
-            <Card key={n.id} className="flex gap-3" onClick={n.type === 'contract' || n.type === 'pay' ? () => nav('/match?tab=list') : undefined}>
+            <Card key={n.id} className="flex gap-3" onClick={n.type === 'contract' || n.type === 'pay' ? () => nav(opsMode() ? '/match?tab=list' : '/talk') : undefined}>
               <div className={cx('mt-1.5 h-2 w-2 shrink-0 rounded-full', n.read ? 'bg-transparent' : 'bg-brand')} />
               <div className="min-w-0 flex-1"><p className="text-[14px] leading-relaxed">{n.text}</p><p className="mt-1 text-[12px] text-ink-3">{relTime(n.at)}{(n.type === 'contract' || n.type === 'pay') && <span className="ml-2 font-bold text-brand">やりとりを見る ›</span>}</p></div>
             </Card>

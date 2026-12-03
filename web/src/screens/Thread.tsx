@@ -6,7 +6,7 @@ import { Button, Card, Field, inputCls, PageHeader, Sheet, cx } from '../compone
 import type { Message, Payment } from '../lib/types'
 import { relTime, yen } from '../lib/util'
 import { contractBadge, initiator } from './Requests'
-import { MatchModal, MatchSteps } from '../components/MatchVisuals'
+import { MatchModal } from '../components/MatchVisuals'
 
 const PLAYER_RATE = 0.1 // チームが支払うシステム利用料（Cloud Functions と同じ値）
 const COACH_RATE = 0.2 // 指導者の受取額から差し引く事務手数料（Cloud Functions と同じ値）
@@ -88,9 +88,8 @@ export default function Thread() {
     <div className="flex min-h-[calc(100dvh-96px)] flex-col">
       <PageHeader title={meCoach ? k.clubName : k.coachName} back sub={k.title} />
       <Card className="!p-3">
-        <div className="mb-3 border-b border-line pb-3"><MatchSteps k={k} /></div>
         <div className="flex items-center justify-between text-[13px]"><span className="text-ink-2">1回あたりの謝金</span><b>{yen(k.fee)}</b></div>
-        <div className="mt-1 flex items-center justify-between text-[13px]"><span className="text-ink-2">状況</span>{contractBadge(k, authUser.uid)}</div>
+        <div className="mt-1 flex items-center justify-between text-[13px]"><span className="text-ink-2">いまの状態</span>{contractBadge(k, authUser.uid)}</div>
         {iRespond && (
           <div className="mt-3 flex gap-2">
             <Button variant="ghost" className="flex-1" loading={busy} onClick={() => respond(false)}>お断りする</Button>

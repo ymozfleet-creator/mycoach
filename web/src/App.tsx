@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { HashRouter, NavLink, Route, Routes, useLocation } from 'react-router-dom'
-import { Bell, CalendarDays, Ellipsis, Handshake, House, Megaphone, ShieldCheck, UserRound, Users, Wallet } from 'lucide-react'
+import { Bell, CalendarDays, Ellipsis, Handshake, House, Megaphone, MessageCircle, Search, ShieldCheck, UserRound, Users, Wallet } from 'lucide-react'
 import { enabledRoutes, tabsFor, type TabKey } from './lib/nav'
 import { opsMode } from './lib/features'
 import { useApp } from './lib/store'
@@ -24,6 +24,7 @@ const Safety = lazy(() => import('./screens/Safety'))
 const More = lazy(() => import('./screens/More'))
 const Jobs = lazy(() => import('./screens/Jobs'))
 const Match = lazy(() => import('./screens/Match'))
+const Talk = lazy(() => import('./screens/Talk'))
 const Posts = lazy(() => import('./screens/Posts'))
 const CoachProfile = lazy(() => import('./screens/CoachProfile'))
 const Verify = lazy(() => import('./screens/Verify'))
@@ -38,7 +39,7 @@ const Consult = lazy(() => import('./screens/Safeguard').then(m => ({ default: m
 const PAGES: Record<string, ReactNode> = {
   '/': <Home />, '/schedule': <Schedule />, '/event/:id': <EventDetail />, '/players': <Players />, '/player/:id': <PlayerDetail />,
   '/fees': <Fees />, '/news': <News />, '/coaches': <Coaches />, '/requests': <Requests />, '/requests/:id': <Thread />, '/menu': <Menu />,
-  '/report': <Report />, '/safety': <Safety />, '/more': <More />, '/jobs': <Jobs />, '/match': <Match />, '/posts': <Posts />,
+  '/report': <Report />, '/safety': <Safety />, '/more': <More />, '/jobs': <Jobs />, '/match': <Match />, '/talk': <Talk />, '/posts': <Posts />,
   '/coach-profile': <CoachProfile />, '/verify': <Verify />, '/training': <Training />, '/ops': <Ops />, '/earnings': <Earnings />,
   '/fee-requests': <FeeRequests />, '/facilities': <Facilities />, '/safeguard': <Safeguard />, '/consult': <Consult />,
 }
@@ -66,10 +67,11 @@ function Tabs() {
   const tabs0 = tabsFor({ isAdmin, coachMode, isCoach, isSchool })
   const DEF: Record<TabKey, { to: string; label: string; icon: ReactNode; badge?: number }> = {
     home: { to: '/', label: 'ホーム', icon: <House size={22} /> },
-    match: { to: '/match', label: 'マッチング', icon: <Handshake size={22} />, badge: pending },
+    match: opsMode() ? { to: '/match', label: 'マッチング', icon: <Handshake size={22} />, badge: pending } : { to: '/match', label: 'さがす', icon: <Search size={22} /> },
+    talk: { to: '/talk', label: 'やりとり', icon: <MessageCircle size={22} />, badge: pending },
     posts: { to: '/posts', label: '募集', icon: <Megaphone size={22} /> },
     news: { to: '/news', label: 'お知らせ', icon: <Bell size={22} />, badge: unread },
-    more: { to: '/more', label: isAdmin ? 'その他' : 'マイページ', icon: isAdmin ? <Ellipsis size={22} /> : <UserRound size={22} />, badge: tabs0.includes('news') ? undefined : unread },
+    more: { to: '/more', label: isAdmin && opsMode() ? 'その他' : 'マイページ', icon: isAdmin && opsMode() ? <Ellipsis size={22} /> : <UserRound size={22} />, badge: tabs0.includes('news') ? undefined : unread },
     schedule: { to: '/schedule', label: '予定', icon: <CalendarDays size={22} /> },
     players: { to: '/players', label: isAdmin ? '会員' : isSchool ? '生徒' : '選手', icon: <Users size={22} /> },
     fees: { to: '/fees', label: isAdmin ? 'お金' : '会費', icon: <Wallet size={22} /> },

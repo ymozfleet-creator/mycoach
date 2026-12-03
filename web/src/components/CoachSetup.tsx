@@ -31,7 +31,7 @@ export function CoachSetup({ compact, line }: { compact?: boolean; line?: boolea
     const need = req.filter(s => !s.done).length
     const reqDone = req.length - need
     return (
-      <button onClick={() => nav(next?.pending ? '/' : next?.to || '/')} className="flex w-full items-center gap-3 rounded-xl2 bg-navy px-4 py-3 text-left text-white shadow-card active:scale-[.99]">
+      <button onClick={() => nav(next?.pending ? '/more' : next?.to || '/more')} className="flex w-full items-center gap-3 rounded-xl2 bg-navy px-4 py-3 text-left text-white shadow-card active:scale-[.99]">
         <Ring value={(reqDone / req.length) * 100} size={38} stroke={4} color="#B7F03C" track="rgba(255,255,255,.15)"><span className="text-[11px] font-black">{reqDone}/{req.length}</span></Ring>
         <span className="min-w-0 flex-1 text-[12px] leading-snug"><b className="block text-[14px]">応募するには、あと{need}つ</b>{next ? (next.pending ? `${next.title}：事務局で確認中です` : `次は「${next.title}」`) : ''}</span>
         <ChevronRight size={18} className="opacity-70" />

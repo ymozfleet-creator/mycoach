@@ -1,9 +1,9 @@
 import { ReactNode, useEffect, useMemo, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
-import { X, BadgeCheck, CalendarDays, Check, ChevronDown, GraduationCap, Handshake, Heart, MapPin, Megaphone, MessageCircle, PartyPopper, Search, SlidersHorizontal, Sparkles, Star, TriangleAlert, Wallet } from 'lucide-react'
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
+import { X, BadgeCheck, Bell, Handshake, Heart, Megaphone, MessageCircle, Plus, Search, SlidersHorizontal } from 'lucide-react'
 import { useApp } from '../lib/store'
 import { ReportButton } from '../components/ReportButton'
-import { Avatar, Badge, Button, Card, Empty, PageHeader, Ring, Segmented, Sheet, Skeleton, cx, stagger } from '../components/ui'
+import { Avatar, Button, Card, Empty, PageHeader, Ring, Sheet, Skeleton, cx, stagger } from '../components/ui'
 import { SwipeDeck } from '../components/SwipeDeck'
 import { CoachSetup, coachReady } from '../components/CoachSetup'
 import type { Contract, Post, Profile } from '../lib/types'
@@ -11,7 +11,7 @@ import { DOW, km, matchFit, parseDate, relTime, yen, type MatchResult } from '..
 import { SKILLS } from '../lib/places'
 import { safePhoto } from '../lib/image'
 import { contractBadge, initiator } from './Requests'
-import { FitBars, FitMini, MatchModal, MatchSteps } from '../components/MatchVisuals'
+import { FitBars, MatchModal } from '../components/MatchVisuals'
 
 /* ---------- 見送った候補の記憶（この端末・この人だけ。見た目の好みなので端末内に保存） ---------- */
 function usePassed(uid?: string) {
@@ -21,57 +21,46 @@ function usePassed(uid?: string) {
   return { ids, add: (id: string) => save([...ids, id]), remove: (id: string) => save(ids.filter(x => x !== id)), clear: () => save([]) }
 }
 
-/* ---------- マッチングのしくみ（初回は開いた状態） ---------- */
-/** はじめての方への3行の使い方（「わかった」で閉じる。この端末で一度閉じたら出さない） */
+/* ---------- はじめての使い方（初回だけ画面に重ねて出す。「わかった」で閉じ、この端末では次から出さない） ---------- */
 const TIP_KEY = 'mcmt_tip_match'
 function FirstTip({ coach }: { coach: boolean }) {
   const [show, setShow] = useState(() => { try { return !localStorage.getItem(TIP_KEY) } catch { return true } })
   if (!show) return null
   const close = () => { try { localStorage.setItem(TIP_KEY, '1') } catch { /* 保存できない環境では毎回表示 */ } setShow(false) }
   const rows: [ReactNode, string, string][] = [
-    [<span key="h" className="grid h-8 w-8 place-items-center rounded-full bg-brand text-white"><Heart size={15} fill="currentColor" /></span>, coach ? '♥で応募' : '♥で依頼', coach ? '気になる募集に、ボタンひとつで応募できます' : '来てほしい指導者に、ボタンひとつで依頼できます'],
-    [<span key="x" className="grid h-8 w-8 place-items-center rounded-full bg-white text-slate-500 shadow-card"><X size={15} strokeWidth={3} /></span>, '✕で見送り', '合わなければ次へ。「戻す」でやり直せます'],
-    [<span key="m" className="grid h-8 w-8 place-items-center rounded-full bg-lime text-navy"><MessageCircle size={15} /></span>, 'お互いに♥で成立', '成立したら、メッセージで日時と場所を決めるだけ'],
+    [<span key="h" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand text-white"><Heart size={18} fill="currentColor" /></span>, coach ? '♥で応募' : '♥で依頼', coach ? '気になる募集に、ボタンひとつで応募' : '来てほしい指導者に、ボタンひとつで依頼'],
+    [<span key="x" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-slate-500 shadow-card"><X size={18} strokeWidth={3} /></span>, '✕で見送り', '合わなければ次へ'],
+    [<span key="m" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-lime text-navy"><MessageCircle size={18} /></span>, 'お互いに♥で成立', 'あとはメッセージで日時と場所を決めるだけ'],
   ]
   return (
-    <div role="note" aria-label="使い方" className="mb-3 animate-up rounded-xl2 bg-white p-4 shadow-card">
-      <div className="mb-2.5 flex items-center justify-between"><b className="text-[15px]">使い方はかんたん3つだけ</b><button onClick={close} className="rounded-full bg-brand-50 px-3 py-1 text-[13px] font-bold text-brand">わかった</button></div>
-      <div className="space-y-2.5">{rows.map(([ic, t, d]) => <div key={t} className="flex items-center gap-3">{ic}<div className="min-w-0 text-[13px] leading-snug"><b className="block text-[14px]">{t}</b><span className="text-ink-2">{d}</span></div></div>)}</div>
+    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-navy/60 p-4 backdrop-blur-sm">
+      <div role="dialog" aria-modal="true" aria-label="使い方" className="w-full max-w-sm animate-up rounded-[28px] bg-white p-6 shadow-pop">
+        <p className="text-[19px] font-black">使い方はかんたん3つだけ</p>
+        <div className="mt-4 space-y-4">{rows.map(([ic, t, d]) => <div key={t} className="flex items-center gap-3">{ic}<div className="min-w-0 leading-snug"><b className="block text-[16px]">{t}</b><span className="text-[13px] text-ink-2">{d}</span></div></div>)}</div>
+        <Button block size="lg" className="mt-6" onClick={close}>わかった</Button>
+      </div>
     </div>
   )
 }
 
-function HowItWorks({ coach }: { coach: boolean }) {
-  const key = 'mcmt_howto_seen'
-  const [open, setOpen] = useState(false)
-  const toggle = () => { setOpen(!open); try { localStorage.setItem(key, '1') } catch { /* noop */ } }
-  void key
-  const steps = coach
-    ? [['右にスワイプ', 'いいと思った募集に、そのまま応募できます'], ['チームも「いいね」で成立', 'チームから依頼が届いている場合は、その場でマッチング成立'], ['成立したら指導スタート', 'メッセージで日時と場所を決めて指導開始。謝金はアプリで受け取れます']]
-    : [['右にスワイプ', '本人確認と安全研修を終えた指導者に、そのまま依頼を送れます'], ['指導者も「いいね」で成立', 'あなたのチームに応募している指導者なら、その場でマッチング成立'], ['成立したらチームの指導者に', 'メッセージで日時と場所を決めて指導開始。謝金はアプリからカードで支払えます']]
+/** さがす画面の右上：（チームだけ）募集の＋・絞り込み・お知らせ */
+function HeadIcons({ count, onFilter, onPost }: { count: number; onFilter: () => void; onPost?: () => void }) {
+  const { notices } = useApp()
+  const nav = useNavigate()
+  const unread = notices.filter(n => !n.read).length
+  const ic = 'relative grid h-10 w-10 place-items-center rounded-full bg-white text-ink shadow-card active:scale-95'
+  const dot = (n: number) => (n ? <span className="absolute -right-0.5 -top-0.5 min-w-[18px] rounded-full bg-red-500 px-1 text-center text-[10px] font-bold leading-[18px] text-white">{n}</span> : null)
   return (
-    <Card className="!p-0 overflow-hidden">
-      <button onClick={toggle} className="flex w-full items-center gap-2 px-4 py-3 text-left">
-        <Sparkles size={18} className="text-brand" /><span className="flex-1 text-[14px] font-bold">マッチングのしくみ</span>
-        <ChevronDown size={18} className={cx('text-ink-3 transition', open && 'rotate-180')} />
-      </button>
-      {open && (
-        <div className="grid gap-2 px-4 pb-4">
-          {steps.map(([t, d], i) => (
-            <div key={t} style={stagger(i)} className="flex animate-up items-start gap-3">
-              <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-brand text-[13px] font-black text-white">{i + 1}</span>
-              <span><b className="block text-[14px]">{t}</b><span className="text-[12px] text-ink-2">{d}</span></span>
-            </div>
-          ))}
-          <div className="mt-1 rounded-xl bg-canvas p-3 text-[12px] leading-relaxed text-ink-2">
-            <b className="text-ink">相性（100点）の決め方</b><br />
-            距離 25点・曜日 25点・得意分野 20点・年代 10点・方針 5点・指導歴 5点・審査 5点・評価 5点。登録外の種目は大きく下がります。カードには「合う点」と「気をつける点」を表示します。
-          </div>
-        </div>
-      )}
-    </Card>
+    <div className="flex gap-2">
+      {onPost && <button onClick={onPost} aria-label="募集を出す" className={ic}><Plus size={20} /></button>}
+      <button onClick={onFilter} aria-label={count ? `絞り込み（${count}）` : '絞り込み'} className={cx(ic, count > 0 && '!bg-navy !text-white')}><SlidersHorizontal size={18} />{dot(count)}</button>
+      <button onClick={() => nav('/news')} aria-label={unread ? `お知らせ（未読${unread}件）` : 'お知らせ'} className={ic}><Bell size={18} />{dot(unread)}</button>
+    </div>
   )
 }
+
+/** カードの1行（距離・曜日・謝金） */
+const Meta = ({ parts }: { parts: (string | false | undefined)[] }) => <div className="text-[14px] font-bold text-ink-2">{parts.filter(Boolean).join('・')}</div>
 
 /* ---------- やりとりの一覧（状況ごとに整理） ---------- */
 export function ContractBoard() {
@@ -84,12 +73,12 @@ export function ContractBoard() {
     { key: 'active', title: isAdmin ? '指導中の指導者' : '指導中のチーム', hint: '', list: contracts.filter(k => k.status === 'active') },
     { key: 'done', title: '終了・お断り', hint: '', list: contracts.filter(k => ['completed', 'declined', 'withdrawn'].includes(k.status)) },
   ]
-  if (!contracts.length) return <Empty icon={<Handshake />} title="やりとりはまだありません" text="「スワイプで探す」から、気になる相手にいいねを送りましょう" />
+  if (!contracts.length) return <Empty icon={<Handshake />} title="やりとりはまだありません" text="「さがす」で、気になる相手に♥を送りましょう" />
   return (
     <div className="space-y-5">
       {groups.filter(g => g.list.length).map(g => (
         <div key={g.key}>
-          <div className="mb-2 flex items-baseline gap-2 px-1"><span className="text-[14px] font-black">{g.title}</span><span className="text-[12px] font-bold text-brand">{g.list.length}件</span>{g.hint && <span className="text-[11px] text-ink-3">{g.hint}</span>}</div>
+          <div className="mb-2 flex items-baseline gap-2 px-1"><span className="text-[14px] font-black">{g.title}</span><span className="text-[12px] font-bold text-brand">{g.list.length}件</span></div>
           <div className="space-y-2">
             {g.list.map((k, i) => {
               const meCoach = k.coach === me
@@ -101,7 +90,6 @@ export function ContractBoard() {
                     <div className="flex items-center gap-1.5"><span className="truncate font-bold">{other}</span><span className="shrink-0 text-[11px] text-ink-3">{initiator(k) === me ? (meCoach ? 'あなたが応募' : 'あなたが依頼') : meCoach ? 'チームから依頼' : '指導者から応募'}</span></div>
                     <div className="truncate text-[13px] text-ink-2">{k.title}・1回 {yen(k.fee)}</div>
                     <div className="mt-1 flex items-center gap-2">{contractBadge(k, me)}<span className="text-[11px] text-ink-3">{relTime(k.at)}</span></div>
-                    <div className="mt-2"><MatchSteps k={k} compact /></div>
                   </div>
                 </Card>
               )
@@ -141,32 +129,11 @@ function FilterSheet({ open, onClose, f, save, coach }: { open: boolean; onClose
     </Sheet>
   )
 }
-function FilterBar({ count, total, onOpen }: { count: number; total: number; onOpen: () => void }) {
-  return (
-    <div className="flex items-center justify-between">
-      <span className="text-[12px] text-ink-2">{total}件の候補・相性の高い順</span>
-      <button onClick={onOpen} className={cx('flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-bold shadow-card active:scale-95', count ? 'bg-navy text-white' : 'bg-white text-ink')}><SlidersHorizontal size={15} />絞り込み{count ? `（${count}）` : ''}</button>
-    </div>
-  )
-}
-/** 相性の理由（合う点は緑、気をつける点は黄色） */
-function Reasons({ m }: { m: MatchResult }) {
-  return (
-    <div className="space-y-1">
-      {m.good.slice(0, 4).map(g => <div key={g} className="flex items-start gap-1.5 text-[13px]"><Check size={15} className="mt-0.5 shrink-0 text-emerald-500" strokeWidth={3} />{g}</div>)}
-      {m.warn.slice(0, 2).map(w => <div key={w} className="flex items-start gap-1.5 text-[13px] text-amber-700"><TriangleAlert size={14} className="mt-0.5 shrink-0" />{w}</div>)}
-    </div>
-  )
-}
-
-const Chip = ({ icon, children }: { icon: ReactNode; children: ReactNode }) => <span className="flex items-center gap-1 rounded-full bg-canvas px-2.5 py-1 text-[12px] font-bold text-ink-2">{icon}{children}</span>
-
 /* ================= 指導者：チームの募集をスワイプ ================= */
 function CoachMatch() {
   const { be, profile, authUser, contracts, toast } = useApp()
   const nav = useNavigate()
-  const [sp, setSp] = useSearchParams()
-  const tab = (sp.get('tab') as 'swipe' | 'list') || 'swipe'
+  const [sp] = useSearchParams()
   const [posts, setPosts] = useState<Post[] | null>(null)
   const passed = usePassed(authUser?.uid)
   const [last, setLast] = useState<{ kind: 'pass' | 'like'; id: string; contractId?: string } | null>(null)
@@ -191,8 +158,8 @@ function CoachMatch() {
       .filter(p => p.offer || ((!flt.f.maxKm || p.m.dist <= flt.f.maxKm) && (!flt.f.days.length || p.days.some(d => flt.f.days.includes(d))) && (!flt.f.minFee || p.fee >= flt.f.minFee)))
       .sort((a, b) => b.score - a.score)
   }, [posts, profile, contracts, passed.ids, me, flt.f])
+  if (sp.get('tab') === 'list') return <Navigate to="/talk" replace />
   if (!profile || !authUser) return null
-  const waiting = contracts.filter(k => k.status === 'proposed' && initiator(k) !== me).length
 
   const like = async (p: (typeof deck)[number]) => {
     if (!ready) { toast('本人確認と安全研修が終わると応募できます'); return }
@@ -223,56 +190,41 @@ function CoachMatch() {
 
   return (
     <>
-      <PageHeader title="マッチング" sub="チームの募集を探す" />
-      <Segmented value={tab} onChange={v => setSp({ tab: v }, { replace: true })} options={[{ value: 'swipe', label: 'スワイプで探す' }, { value: 'list', label: `やりとり${waiting ? `（${waiting}）` : ''}` }]} />
-      <div className="mt-3 space-y-3">
-        {tab === 'list' ? <ContractBoard /> : (
-          <>
-            <FirstTip coach />
-            {!ready && <CoachSetup line />}
-            <FilterBar count={flt.count} total={deck.length} onOpen={() => setFOpen(true)} />
-            {posts === null ? <Skeleton className="h-[440px]" /> : (
-              <SwipeDeck
-                items={deck}
-                likeLabel="応募"
-                likeText={p => (p.offer ? '成立させる' : '応募する')}
-                reserve={392}
-                passLabel="見送る"
-                onLike={like}
-                onPass={pass}
-                onInfo={setInfo}
-                canUndo={!!last}
-                onUndo={undo}
-                empty={<Empty icon={<Megaphone />} title={flt.count ? '絞り込みの条件に合う募集がありません' : passed.ids.length ? '新しい募集はすべて見ました' : 'いま応募できる募集はまだありません'} text="あなたの種目・地域に新しい募集が出たらお知らせします" action={<div className="flex flex-col gap-2">{flt.count > 0 && <Button variant="soft" onClick={() => flt.save(NOF)}>絞り込みをクリア</Button>}{passed.ids.length > 0 && <Button variant="soft" onClick={passed.clear}>見送った募集をもう一度見る</Button>}</div>} />}
-                render={p => (
-                  <div className="flex h-full flex-col">
-                    <div className={cx('relative bg-gradient-to-br from-navy to-brand px-5 pb-5 pt-6 text-white', safePhoto(p.photo) && 'flex min-h-[180px] flex-col justify-end')}>
-                      {safePhoto(p.photo) && <><img src={p.photo} alt="" className="absolute inset-0 h-full w-full object-cover" /><div className="absolute inset-0 bg-gradient-to-t from-navy via-navy/70 to-navy/20" /></>}
-                      <div className="relative">
-                      {p.offer ? <div className="mb-2 mr-16 inline-flex items-center gap-1 rounded-full bg-lime px-3 py-1 text-[12px] font-black text-navy"><Heart size={13} fill="currentColor" />このチームもあなたに興味あり・♥で成立</div> : p.isNew ? <div className="mb-2 inline-flex rounded-full bg-white/20 px-3 py-1 text-[12px] font-black">NEW 新着の募集</div> : null}
-                      <div className="text-[13px] font-bold opacity-80">{p.clubName}{p.clubKind && p.clubKind !== 'その他' ? `・${p.clubKind}` : ''}</div>
-                      <div className="mt-1 pr-16 text-[22px] font-black leading-snug">{p.title}</div>
-                      </div>
-                      <div className="absolute right-4 top-6 rounded-full bg-white p-1"><Ring value={p.m.score} size={60} stroke={6}><div className="text-center leading-none text-ink"><div className="text-[17px] font-black">{p.m.score}</div><div className="text-[9px] text-ink-3">相性</div></div></Ring></div>
-                    </div>
-                    <div className="flex-1 space-y-3 overflow-hidden p-5">
-                      <div className="flex flex-wrap gap-1.5">
-                        <Chip icon={<CalendarDays size={13} />}>{p.days.map(d => DOW[d]).join('・')} {p.start}〜</Chip>
-                        <Chip icon={<MapPin size={13} />}>{p.m.dist.toFixed(1)}km</Chip>
-                        <Chip icon={<Wallet size={13} />}>1回 {yen(p.fee)}</Chip>
-                      </div>
-                      <FitMini parts={p.m.parts} />
-                      <Reasons m={{ ...p.m, warn: profile.rate && p.fee < profile.rate ? [...p.m.warn, `希望の謝金（${yen(profile.rate)}）より低め`] : p.m.warn }} />
-                      {(p.skills?.length || p.ages?.length || p.level) ? <div className="flex flex-wrap gap-1">{[...(p.ages || []), ...(p.level ? [p.level] : []), ...(p.skills || [])].slice(0, 6).map(t => <span key={t} className="rounded-md bg-brand-50 px-2 py-0.5 text-[11px] font-bold text-brand">{t}</span>)}</div> : null}
-                      {p.note && <p className="line-clamp-3 text-[13px] leading-relaxed text-ink-2">{p.note}</p>}
-                      <div className="text-[11px] text-ink-3">{p.areaLabel}・{relTime(p.at)}に募集</div>
-                    </div>
+      <PageHeader title="募集をさがす" sub={`${(profile.sports || []).slice(0, 2).join('・')}・${profile.areaLabel || ''}`} right={<HeadIcons count={flt.count} onFilter={() => setFOpen(true)} />} />
+      <FirstTip coach />
+      <div className="space-y-3">
+        {!ready && <CoachSetup line />}
+        {posts === null ? <Skeleton className="h-[440px]" /> : (
+          <SwipeDeck
+            items={deck}
+            likeLabel="応募"
+            likeText={p => (p.offer ? '成立させる' : '応募する')}
+            reserve={ready ? 290 : 350}
+            passLabel="見送る"
+            onLike={like}
+            onPass={pass}
+            onInfo={setInfo}
+            canUndo={!!last}
+            onUndo={undo}
+            empty={<Empty icon={<Megaphone />} title={flt.count ? '絞り込みの条件に合う募集がありません' : passed.ids.length ? '新しい募集はすべて見ました' : 'いま応募できる募集はまだありません'} text="あなたの種目・地域に新しい募集が出たらお知らせします" action={<div className="flex flex-col gap-2">{flt.count > 0 && <Button variant="soft" onClick={() => flt.save(NOF)}>絞り込みをクリア</Button>}{passed.ids.length > 0 && <Button variant="soft" onClick={passed.clear}>見送った募集をもう一度見る</Button>}</div>} />}
+            render={p => (
+              <div className="flex h-full flex-col">
+                <div className={cx('relative flex flex-1 flex-col justify-end bg-gradient-to-br from-navy to-brand px-5 pb-5 pt-6 text-white')}>
+                  {safePhoto(p.photo) && <><img src={p.photo} alt="" className="absolute inset-0 h-full w-full object-cover" /><div className="absolute inset-0 bg-gradient-to-t from-navy via-navy/70 to-navy/20" /></>}
+                  <div className="absolute right-4 top-5 rounded-full bg-white p-1"><Ring value={p.m.score} size={60} stroke={6}><div className="text-center leading-none text-ink"><div className="text-[18px] font-black">{p.m.score}</div><div className="text-[9px] text-ink-3">相性</div></div></Ring></div>
+                  <div className="relative">
+                    {p.offer && <div className="mb-2 inline-flex items-center gap-1 rounded-full bg-lime px-3 py-1 text-[12px] font-black text-navy"><Heart size={13} fill="currentColor" />相手もあなたに興味あり</div>}
+                    <div className="text-[13px] font-bold opacity-80">{p.clubName}</div>
+                    <div className="mt-1 pr-2 text-[24px] font-black leading-snug">{p.title}</div>
                   </div>
-                )}
-              />
+                </div>
+                <div className="space-y-2 p-5">
+                  <Meta parts={[`${p.m.dist.toFixed(1)}km`, `${p.days.map(d => DOW[d]).join('')} ${p.start}〜`, `1回 ${yen(p.fee)}`]} />
+                  {p.note && <p className="line-clamp-2 text-[13px] leading-relaxed text-ink-2">{p.note}</p>}
+                </div>
+              </div>
             )}
-            <HowItWorks coach />
-          </>
+          />
         )}
       </div>
       <Sheet open={!!info} onClose={() => setInfo(null)} title={info?.title}>
@@ -289,8 +241,7 @@ type Cand = Profile & { id: string; m: MatchResult; app?: Contract }
 function ClubMatch() {
   const { be, club, profile, authUser, contracts, events, toast } = useApp()
   const nav = useNavigate()
-  const [sp, setSp] = useSearchParams()
-  const tab = (sp.get('tab') as 'swipe' | 'list') || 'swipe'
+  const [sp] = useSearchParams()
   const [list, setList] = useState<Profile[] | null>(null)
   const [posts, setPosts] = useState<Post[]>([])
   const passed = usePassed(authUser?.uid)
@@ -322,13 +273,9 @@ function ClubMatch() {
       .filter(c => c.app || ((!flt.f.maxKm || c.m.dist <= flt.f.maxKm) && (!flt.f.days.length || (c.days || []).some(d => flt.f.days.includes(d))) && (!flt.f.skill || (c.skills || []).includes(flt.f.skill))))
       .sort((a, b) => Number(!!b.app) - Number(!!a.app) || b.m.score - a.m.score)
   }, [list, club, mine, passed.ids, need, me, flt.f])
+  if (sp.get('tab') === 'list') return <Navigate to="/talk" replace />
   if (!club || !profile || !authUser) return null
   const openPost = posts.find(p => p.status === 'open')
-  const counts = {
-    todo: mine.filter(k => k.status === 'proposed' && initiator(k) !== me).length,
-    wait: mine.filter(k => k.status === 'proposed' && initiator(k) === me).length,
-    active: mine.filter(k => k.status === 'active').length,
-  }
 
   const like = async (c: Cand) => {
     try {
@@ -361,70 +308,39 @@ function ClubMatch() {
 
   return (
     <>
-      <PageHeader title="指導者マッチング" sub={`${club.sport}・${club.areaLabel}`} right={<div className="flex gap-2">
-        <button onClick={() => nav('/posts')} aria-label={openPost ? '募集を管理' : '募集を出す'} className="grid h-10 w-10 place-items-center rounded-full bg-white text-brand shadow-card active:scale-95"><Megaphone size={18} /></button>
-        <button onClick={() => nav('/coaches')} aria-label="一覧で探す" className="grid h-10 w-10 place-items-center rounded-full bg-white text-brand shadow-card active:scale-95"><Search size={18} /></button>
-      </div>} />
-      <div className="mb-3 grid grid-cols-3 gap-2">
-        {[['todo', '返事が必要', counts.todo, 'text-red-500'], ['wait', '相手の返事待ち', counts.wait, 'text-amber-500'], ['active', '指導中', counts.active, 'text-emerald-600']].map(([k, l, n, c], i) => (
-          <button key={k as string} onClick={() => setSp({ tab: 'list' }, { replace: true })} style={stagger(i)} className="flex animate-up items-center gap-2 rounded-2xl bg-white px-3 py-2 text-left shadow-card active:scale-[.98]">
-            <span className={cx('text-[20px] font-black leading-none', c as string)}>{n as number}</span><span className="text-[11px] font-bold leading-tight text-ink-2">{l}</span>
-          </button>
-        ))}
-      </div>
-      <Segmented value={tab} onChange={v => setSp({ tab: v }, { replace: true })} options={[{ value: 'swipe', label: 'スワイプで探す' }, { value: 'list', label: `やりとり${counts.todo ? `（${counts.todo}）` : ''}` }]} />
-      <div className="mt-3 space-y-3">
-        {tab === 'list' ? <ContractBoard /> : (
-          <>
-            <FirstTip coach={false} />
-            <FilterBar count={flt.count} total={deck.length} onOpen={() => setFOpen(true)} />
-            {list === null ? <Skeleton className="h-[440px]" /> : (
-              <SwipeDeck
-                items={deck}
-                likeLabel={'依頼'}
-                likeText={c => (c.app ? '成立させる' : '依頼する')}
-                reserve={452}
-                passLabel="見送る"
-                onLike={like}
-                onPass={pass}
-                onInfo={setInfo}
-                canUndo={!!last}
-                onUndo={undo}
-                empty={<Empty icon={<Search />} title={passed.ids.length ? '条件に合う指導者はすべて見ました' : flt.count ? '絞り込みの条件に合う指導者がいません' : 'いま依頼できる指導者がまだいません'} text={passed.ids.length || flt.count ? '募集を出しておくと、条件の合う近くの指導者にお知らせが届き、応募を待てます' : `${club.sport}・${club.areaLabel}周辺で、本人確認と安全研修を終えた指導者がまだ登録されていません。募集を出しておくと、登録した指導者から応募が届きます`} action={<div className="flex flex-col gap-2">{flt.count > 0 && <Button variant="soft" onClick={() => flt.save(NOF)}>絞り込みをクリア</Button>}{passed.ids.length > 0 && <Button variant="soft" onClick={passed.clear}>見送った指導者をもう一度見る</Button>}<Button onClick={() => nav('/posts')}><Megaphone size={16} />募集を出す</Button></div>} />}
-                render={c => (
-                  <div className="flex h-full flex-col">
-                    <div className="relative flex flex-col items-center bg-gradient-to-br from-navy to-brand px-5 pb-4 pt-5 text-white">
-                      <div className="rounded-full ring-4 ring-white/30"><Avatar name={c.name} size={c.photo ? 76 : 60} photo={c.photo} /></div>
-                      <div className="mt-1.5 text-[21px] font-black">{c.name}</div>
-                      <div className="text-[13px] opacity-80">{(c.sports || []).join('・')}・{c.areaLabel}</div>
-                      {c.app && <div className="mt-2 inline-flex items-center gap-1 rounded-full bg-lime px-3 py-1 text-[12px] font-black text-navy"><Heart size={13} fill="currentColor" />あなたのチームに応募中・♥で成立</div>}
-                      <div className="absolute right-4 top-5 rounded-full bg-white p-1"><Ring value={c.m.score} size={56} stroke={6}><div className="text-center leading-none text-ink"><div className="text-[16px] font-black">{c.m.score}</div><div className="text-[9px] text-ink-3">相性</div></div></Ring></div>
-                    </div>
-                    <div className="flex-1 space-y-2.5 overflow-hidden px-5 py-4">
-                      <div className="flex flex-wrap gap-1.5">
-                        <Badge tone="ok"><BadgeCheck size={12} />本人確認・<GraduationCap size={12} />安全研修 済み</Badge>
-                        {c.licenseVerified && <Badge tone="info"><BadgeCheck size={12} />資格確認済み</Badge>}
-                        {c.teacher && <Badge tone="info">現職の教員</Badge>}
-                        {c.ratingCount ? <Badge tone="warn"><Star size={12} />{c.ratingAvg}（{c.ratingCount}件）</Badge> : null}
-                      </div>
-                      <div className="flex flex-wrap gap-1.5">
-                        <Chip icon={<MapPin size={13} />}>{c.m.dist.toFixed(1)}km</Chip>
-                        <Chip icon={<CalendarDays size={13} />}>{(c.days || []).map(d => DOW[d]).join('・') || '曜日未設定'}</Chip>
-                        {c.rate ? <Chip icon={<Wallet size={13} />}>希望 {yen(c.rate)}</Chip> : null}
-                      </div>
-                      <FitMini parts={c.m.parts} />
-                      <Reasons m={c.m} />
-                      {(c.skills?.length || c.license) ? <div className="flex flex-wrap gap-1">{c.license && <span className="rounded-md bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-700">{c.license}</span>}{(c.skills || []).slice(0, 4).map(t => <span key={t} className="rounded-md bg-brand-50 px-2 py-0.5 text-[11px] font-bold text-brand">{t}</span>)}</div> : null}
-                      {c.bio && <p className="line-clamp-3 text-[13px] leading-relaxed text-ink-2">{c.bio}</p>}
-                    </div>
-                  </div>
-                )}
-              />
-            )}
-            <HowItWorks coach={false} />
-          </>
-        )}
-      </div>
+      <PageHeader title="指導者をさがす" sub={`${club.sport}・${club.areaLabel}`} right={<HeadIcons count={flt.count} onFilter={() => setFOpen(true)} onPost={() => nav('/posts')} />} />
+      <FirstTip coach={false} />
+      {list === null ? <Skeleton className="h-[440px]" /> : (
+        <SwipeDeck
+          items={deck}
+          likeLabel={'依頼'}
+          likeText={c => (c.app ? '成立させる' : '依頼する')}
+          reserve={290}
+          passLabel="見送る"
+          onLike={like}
+          onPass={pass}
+          onInfo={setInfo}
+          canUndo={!!last}
+          onUndo={undo}
+          empty={<Empty icon={<Search />} title={passed.ids.length ? '条件に合う指導者はすべて見ました' : flt.count ? '絞り込みの条件に合う指導者がいません' : 'いま依頼できる指導者がまだいません'} text={passed.ids.length || flt.count ? '募集を出しておくと、条件の合う近くの指導者にお知らせが届き、応募を待てます' : `${club.sport}・${club.areaLabel}周辺で、本人確認と安全研修を終えた指導者がまだ登録されていません。募集を出しておくと、登録した指導者から応募が届きます`} action={<div className="flex flex-col gap-2">{flt.count > 0 && <Button variant="soft" onClick={() => flt.save(NOF)}>絞り込みをクリア</Button>}{passed.ids.length > 0 && <Button variant="soft" onClick={passed.clear}>見送った指導者をもう一度見る</Button>}<Button onClick={() => nav('/posts')}><Megaphone size={16} />募集を出す</Button></div>} />}
+          render={c => (
+            <div className="flex h-full flex-col">
+              <div className="relative flex flex-1 flex-col items-center justify-center bg-gradient-to-br from-navy to-brand px-5 py-5 text-white">
+                <div className="absolute right-4 top-4 rounded-full bg-white p-1"><Ring value={c.m.score} size={60} stroke={6}><div className="text-center leading-none text-ink"><div className="text-[18px] font-black">{c.m.score}</div><div className="text-[9px] text-ink-3">相性</div></div></Ring></div>
+                <div className="rounded-full ring-4 ring-white/30"><Avatar name={c.name} size={84} photo={c.photo} /></div>
+                <div className="mt-2 text-[24px] font-black">{c.name}</div>
+                <div className="text-[13px] opacity-80">{(c.sports || []).join('・')}</div>
+                {c.app && <div className="mt-2 inline-flex items-center gap-1 rounded-full bg-lime px-3 py-1 text-[12px] font-black text-navy"><Heart size={13} fill="currentColor" />相手もあなたに興味あり</div>}
+              </div>
+              <div className="space-y-2 p-5">
+                <div className="flex items-center gap-1 text-[12px] font-bold text-emerald-600"><BadgeCheck size={14} />本人確認・安全研修 済み</div>
+                <Meta parts={[`${c.m.dist.toFixed(1)}km`, (c.days || []).map(d => DOW[d]).join('') || '曜日未設定', c.rate ? `希望 ${yen(c.rate)}` : undefined]} />
+                {c.bio && <p className="line-clamp-2 text-[13px] leading-relaxed text-ink-2">{c.bio}</p>}
+              </div>
+            </div>
+          )}
+        />
+      )}
       <Sheet open={!!info} onClose={() => setInfo(null)} title={info?.name}>
         {info && <><div className="mb-4 rounded-2xl bg-canvas p-4"><FitBars parts={info.m.parts} score={info.m.score} /></div><div className="text-[13px] text-ink-2">{(info.sports || []).join('・')}／{info.areaLabel}／{km(club.lat, club.lon, info.lat ?? club.lat, info.lon ?? club.lon).toFixed(1)}km</div>{info.license && <p className="mt-2 text-[14px] font-bold">{info.license}</p>}<p className="mt-3 whitespace-pre-wrap text-[14px] leading-relaxed">{info.bio || '自己紹介はまだありません。'}</p><p className="mt-4 text-[12px] text-ink-3">カードを右にスワイプすると、{openPost ? `募集「${openPost.title}」の条件で` : ''}依頼を送れます。送ったあとはメッセージで条件を相談できます。</p><div className="mt-3 text-right"><ReportButton type="user" id={info.uid} name={info.name} /></div></>}
       </Sheet>

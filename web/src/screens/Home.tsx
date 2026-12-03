@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useMemo, useState } from 'react'
+import { Navigate, useNavigate } from 'react-router-dom'
 import { AlertTriangle, CalendarPlus, ChevronRight, ClipboardList, HeartPulse, Megaphone, Search, ShieldAlert, ShieldCheck, Sparkles, Thermometer, Wallet, Handshake } from 'lucide-react'
 import { useApp } from '../lib/store'
 import { useSub } from '../lib/useSub'
@@ -11,9 +11,8 @@ import { CoachSetup } from '../components/CoachSetup'
 import { BulkAttendance, useUnanswered } from '../components/BulkAttendance'
 import { JobList } from './Jobs'
 import { ComposeSheet, ConditionSheet } from '../components/sheets'
-import type { ClubEvent, Post } from '../lib/types'
+import type { ClubEvent } from '../lib/types'
 import { opsMode } from '../lib/features'
-import { kindOf } from '../lib/teams'
 import { addDays, dateLabel, daysUntil, iso, loadStatus, relTime, today, wbgtFor, wbgtLevel, yen } from '../lib/util'
 
 const greet = () => { const h = new Date().getHours(); return h < 11 ? 'おはようございます' : h < 18 ? 'こんにちは' : 'おつかれさまです' }
@@ -388,85 +387,18 @@ function CoachHub() {
   )
 }
 
-/* ---------- チームの運営（マッチング特化） ---------- */
-function TeamHome() {
-  const { be, club, contracts, authUser } = useApp()
+/* ---------- チームの運営：対応が必要なこと（マイページの先頭に、あるときだけ出す） ---------- */
+export function TeamAlerts() {
+  const { club } = useApp()
   const nav = useNavigate()
   const consult = (useSub<Consult>('consults') || []).filter(r => r.status === 'new').length
   const checks = useSub<StaffCheck>('staffChecks')
-  const [posts, setPosts] = useState<Post[] | null>(null)
-  useEffect(() => { if (!club) return; setPosts(null); return be.watchClubPosts(club.id, setPosts) }, [be, club?.id])
-  if (!club || !authUser) return null
-  const mine = contracts.filter(k => k.clubId === club.id && k.player === authUser.uid)
-  const apps = mine.filter(k => k.status === 'proposed' && k.by && k.by !== authUser.uid)
-  const waiting = mine.filter(k => k.status === 'proposed' && (k.by || k.player) === authUser.uid)
-  const active = mine.filter(k => k.status === 'active')
+  if (!club) return null
   const dbsDue = checks === null ? 0 : club.coachUids.filter(u => { const k = checks.find(x => x.id === u); return !k || daysUntil(k.nextDue) < 180 }).length
-  const open = (posts || []).filter(p => p.status === 'open')
   const todo: React.ReactNode[] = []
-  if (apps.length) todo.push(<Alert key="ap" i={todo.length} icon={<Handshake size={20} />} tone="warn" title={`指導者からの応募 ${apps.length}件`} text={apps.map(r => r.coachName).join('、')} onClick={() => nav('/match?tab=list')} />)
   if (consult) todo.push(<Alert key="cs" i={todo.length} icon={<ShieldCheck size={20} />} tone="danger" title={`相談窓口に未対応の相談 ${consult}件`} text="こどもの安全にかかわる可能性があります" onClick={() => nav('/safeguard')} />)
   if (dbsDue) todo.push(<Alert key="db" i={todo.length} icon={<ShieldCheck size={20} />} tone="warn" title={`犯罪事実確認の記録がない・期限が近い指導者 ${dbsDue}人`} text="こども性暴力防止法：2026年12月25日施行" onClick={() => nav('/safeguard')} />)
-  const prof = [
-    { done: !!club.photo, t: 'チームの写真', f: () => nav('/more') },
-    { done: !!club.kind, t: 'チームの種類', f: () => nav('/more') },
-    { done: !!club.insurance?.until, t: '加入している保険', f: () => nav('/more') },
-    { done: !!club.dbs?.at, t: 'こどもを守る体制（日本版DBS）', f: () => nav('/safeguard') },
-  ]
-  const left = prof.filter(x => !x.done)
-  return (
-    <>
-      <Hello />
-      <p className="-mt-0.5 text-[12px] text-ink-3">{kindOf(club)}{club.orgName ? `・運営：${club.orgName}` : ''}</p>
-      <div className="mt-4 grid grid-cols-2 gap-2">
-        <button onClick={() => nav('/match')} className="flex flex-col items-start gap-2 rounded-xl2 bg-gradient-to-br from-navy to-brand p-4 text-left text-white shadow-pop active:scale-[.99]">
-          <span className="grid h-10 w-10 place-items-center rounded-xl bg-white/15"><Search size={22} /></span>
-          <span className="text-[16px] font-black leading-tight">指導者を探す</span>
-          <span className="text-[11px] opacity-80">条件に合う指導者に依頼</span>
-        </button>
-        <button onClick={() => nav('/posts')} className="flex flex-col items-start gap-2 rounded-xl2 bg-white p-4 text-left shadow-card active:scale-[.99]">
-          <span className="grid h-10 w-10 place-items-center rounded-xl bg-brand-50 text-brand"><Megaphone size={22} /></span>
-          <span className="text-[16px] font-black leading-tight">募集を出す</span>
-          <span className="text-[11px] text-ink-2">指導者からの応募を待つ</span>
-        </button>
-      </div>
-      <Section title={todo.length ? `対応が必要なこと（${todo.length}）` : '対応が必要なこと'}>
-        {todo.length ? <div className="space-y-2">{todo}</div> : <Card className="text-[14px] text-ink-2">いまは対応が必要なことはありません。</Card>}
-      </Section>
-      <Section title="マッチングの状況">
-        <div className="grid grid-cols-3 gap-2">
-          {[{ n: open.length, l: '募集中' }, { n: waiting.length, l: '返事待ちの依頼' }, { n: active.length, l: '指導中' }].map((x, k) => (
-            <Card key={x.l} className="!p-3 text-center" style={stagger(k)}><div className="text-[24px] font-black"><CountUp value={x.n} /><span className="text-[13px]">件</span></div><div className="text-[11px] text-ink-2">{x.l}</div></Card>
-          ))}
-        </div>
-      </Section>
-      <Section title="出している募集" action={<button onClick={() => nav('/posts')} className="text-[13px] font-bold text-brand">管理する</button>}>
-        {posts === null ? <Card className="text-[14px] text-ink-3">読み込み中…</Card> : open.length ? (
-          <Card className="divide-y divide-line !py-0">
-            {open.map(p => {
-              const n = mine.filter(k => k.postId === p.id && k.status === 'proposed' && k.by !== authUser.uid).length
-              return (
-                <button key={p.id} onClick={() => nav('/match?tab=list')} className="flex w-full items-center gap-3 py-3 text-left">
-                  <span className="min-w-0 flex-1"><b className="block truncate text-[14px]">{p.title}</b><span className="text-[12px] text-ink-2">謝金 {yen(p.fee)}／回</span></span>
-                  {n > 0 ? <Badge tone="warn">応募 {n}件</Badge> : <Badge tone="none">応募待ち</Badge>}
-                </button>
-              )
-            })}
-          </Card>
-        ) : <Empty icon={<Megaphone />} title="募集はまだありません" action={<button onClick={() => nav('/posts')} className="font-bold text-brand">募集を出す</button>} />}
-      </Section>
-      {left.length > 0 && (
-        <Section title="チームの紹介を充実させましょう">
-          <Card className="!py-0">
-            <p className="pt-3 text-[12px] text-ink-2">指導者はチームを選ぶときにここを見ています。入力されているほど応募が集まりやすくなります。</p>
-            <div className="divide-y divide-line">
-              {left.map(x => <button key={x.t} onClick={x.f} className="flex w-full items-center justify-between py-3 text-left text-[14px] font-bold">{x.t}を入力する<ChevronRight size={18} className="text-ink-3" /></button>)}
-            </div>
-          </Card>
-        </Section>
-      )}
-    </>
-  )
+  return todo.length ? <div className="mb-3 space-y-2">{todo}</div> : null
 }
 
 /** マッチング特化のあいだ、保護者・学校のアカウントに表示する案内 */
@@ -485,8 +417,8 @@ function MatchingOnlyNotice() {
 export default function Home() {
   const { isAdmin, isCoach, isSchool, coachMode, club } = useApp()
   if (!opsMode()) {
-    if (coachMode) return <CoachHub />
-    if (isAdmin) return <TeamHome />
+    // チーム運営・指導者は、開いたらすぐ「さがす」画面へ
+    if (coachMode || isAdmin) return <Navigate to="/match" replace />
     return <MatchingOnlyNotice />
   }
   if (coachMode && !club) return <CoachHub />

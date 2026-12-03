@@ -1,13 +1,13 @@
 import { FEATURES, opsMode, type Feature, type Features } from './features'
 
-export type TabKey = 'home' | 'match' | 'posts' | 'news' | 'more' | 'schedule' | 'players' | 'fees' | 'safety'
+export type TabKey = 'home' | 'match' | 'talk' | 'posts' | 'news' | 'more' | 'schedule' | 'players' | 'fees' | 'safety'
 export interface NavState { isAdmin: boolean; coachMode: boolean; isCoach: boolean; isSchool: boolean }
 
 /** 立場ごとの下のタブ */
 export function tabsFor(s: NavState, f: Features = FEATURES): TabKey[] {
   if (!opsMode(f)) {
-    if (s.isAdmin) return ['home', 'match', 'posts', 'news', 'more']
-    if (s.coachMode || s.isCoach) return ['home', 'match', 'news', 'more']
+    // チーム運営・指導者は「さがす／やりとり／マイページ」の3つだけ（お知らせは画面右上のベル）
+    if (s.isAdmin || s.coachMode || s.isCoach) return ['match', 'talk', 'more']
     return ['home', 'news', 'more']
   }
   // 以下は運営アプリ時代の構成（全機能オンのとき）
@@ -37,6 +37,7 @@ export const ROUTES: [string, Feature | null][] = [
   ['/more', null],
   ['/jobs', null],
   ['/match', null],
+  ['/talk', null], // やりとりの一覧
   ['/posts', null],
   ['/coach-profile', null],
   ['/verify', null],

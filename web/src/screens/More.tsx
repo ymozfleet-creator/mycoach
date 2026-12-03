@@ -7,6 +7,8 @@ import { InviteCard } from './Players'
 import { PhotoPicker } from '../components/PhotoPicker'
 import { uid6 } from '../lib/util'
 import { FEATURES, opsMode } from '../lib/features'
+import { TeamAlerts } from './Home'
+import { CoachSetup } from '../components/CoachSetup'
 import { TEAM_KINDS, kindOf, cleanOrgName, type TeamKind } from '../lib/teams'
 import { AREAS, SPORTS } from '../lib/places'
 import type { Club } from '../lib/types'
@@ -38,7 +40,9 @@ export default function More() {
   const roleLabel = isAdmin ? 'チームの運営' : isCoach || coachMode ? '指導者' : isSchool ? `学校・教育委員会${profile.org ? `（${profile.org}）` : ''}` : '保護者・生徒'
   return (
     <>
-      <PageHeader title={isAdmin ? 'その他' : 'マイページ'} />
+      <PageHeader title={isAdmin && opsMode() ? 'その他' : 'マイページ'} />
+      {isAdmin && !opsMode() && <TeamAlerts />}
+      {coachMode && !opsMode() && <div className="mb-3"><CoachSetup compact /></div>}
       <Card className="flex items-center gap-4">
         <Avatar name={profile.name} size={56} photo={profile.photo} />
         <div className="min-w-0 flex-1">
@@ -67,8 +71,8 @@ export default function More() {
           {(isAdmin || isCoach || isSchool) && FEATURES.safety && <Item icon={<ShieldCheck size={18} />} label="ケガ・ヒヤリハットの記録" onClick={() => nav('/safety')} />}
           {isCoach && FEATURES.conditions && <Item icon={<Sparkles size={18} />} label="練習メニューを作る" onClick={() => nav('/menu')} />}
       </MenuGroup>
-      <MenuGroup title={coachMode ? 'マッチング' : '指導者を探す'}>
-          {(isAdmin || coachMode) && <Item icon={<Handshake size={18} />} label={isAdmin ? '指導者を探す（スワイプ・やりとり）' : 'マッチング（募集を探す・やりとり）'} onClick={() => nav('/match')} />}
+      <MenuGroup title={coachMode ? 'マッチング' : '指導者の募集・謝金'}>
+          {(isAdmin || coachMode) && opsMode() && <Item icon={<Handshake size={18} />} label={isAdmin ? '指導者を探す（スワイプ・やりとり）' : 'マッチング（募集を探す・やりとり）'} onClick={() => nav('/match')} />}
           {isAdmin && <Item icon={<Megaphone size={18} />} label="指導者の募集を出す・管理する" onClick={() => nav('/posts')} />}
           {isAdmin && <Item icon={<Wallet size={18} />} label="指導者への謝金の支払い記録" onClick={() => nav('/earnings')} />}
       </MenuGroup>

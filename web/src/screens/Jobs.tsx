@@ -69,7 +69,7 @@ export function JobList() {
       <Sheet open={!!sel} onClose={() => setSel(null)} title={sel?.title} footer={sel && (applied(sel)
         ? <Button block size="lg" variant="soft" onClick={() => nav(`/requests/${applied(sel)!.id}`)}>応募したやりとりを見る</Button>
         : ready ? <Button block size="lg" loading={busy} disabled={!form.message.trim()} onClick={apply}>この内容で応募する</Button>
-        : <Button block size="lg" variant="soft" onClick={() => nav('/')}>本人確認と安全研修を済ませると応募できます</Button>)}>
+        : <Button block size="lg" variant="soft" onClick={() => nav('/more')}>本人確認と安全研修を済ませると応募できます</Button>)}>
         {sel && (
           <>
             <div className="text-[13px] font-bold text-ink-2">{sel.clubName}（{sel.areaLabel}）{sel.clubKind && sel.clubKind !== 'その他' ? `・${sel.clubKind}` : ''}</div>{sel.orgName && <div className="text-[12px] text-ink-3">運営：{sel.orgName}</div>}

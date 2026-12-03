@@ -19,7 +19,7 @@ export const contractBadge = (k: Contract, me?: string) =>
 
 export default function Requests() {
   const { isAdmin: adm, coachMode: cm } = useApp()
-  if (adm || cm) return <Navigate to="/match?tab=list" replace />
+  if (adm || cm) return <Navigate to="/talk" replace />
   return <RequestsLegacy />
 }
 

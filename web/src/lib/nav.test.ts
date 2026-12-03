@@ -6,12 +6,12 @@ const none = { isAdmin: false, coachMode: false, isCoach: false, isSchool: false
 const allOn = Object.fromEntries(Object.keys(FEATURES).map(k => [k, true])) as unknown as typeof FEATURES
 
 describe('tabsFor（マッチング特化）', () => {
-  it('チーム運営：ホーム／指導者を探す／募集／お知らせ／その他', () => {
-    expect(tabsFor({ ...none, isAdmin: true })).toEqual(['home', 'match', 'posts', 'news', 'more'])
+  it('チーム運営：さがす／やりとり／マイページの3つだけ', () => {
+    expect(tabsFor({ ...none, isAdmin: true })).toEqual(['match', 'talk', 'more'])
   })
-  it('指導者はチームに所属していても指導者用のタブのまま', () => {
-    expect(tabsFor({ ...none, coachMode: true, isCoach: true })).toEqual(['home', 'match', 'news', 'more'])
-    expect(tabsFor({ ...none, coachMode: true })).toEqual(['home', 'match', 'news', 'more'])
+  it('指導者も同じ3つ（チームに所属していても）', () => {
+    expect(tabsFor({ ...none, coachMode: true, isCoach: true })).toEqual(['match', 'talk', 'more'])
+    expect(tabsFor({ ...none, coachMode: true })).toEqual(['match', 'talk', 'more'])
   })
   it('保護者・学校のアカウントは空にならない（ホームとマイページ）', () => {
     expect(tabsFor(none)).toEqual(['home', 'news', 'more'])
@@ -33,7 +33,7 @@ describe('enabledRoutes', () => {
   })
   it('マッチングに必要なURLは残す', () => {
     const r = enabledRoutes()
-    for (const p of ['/', '/match', '/posts', '/requests', '/requests/:id', '/coaches', '/jobs', '/ops', '/verify', '/training', '/coach-profile', '/earnings', '/safeguard', '/consult', '/news', '/more']) expect(r).toContain(p)
+    for (const p of ['/', '/match', '/talk', '/posts', '/requests', '/requests/:id', '/coaches', '/jobs', '/ops', '/verify', '/training', '/coach-profile', '/earnings', '/safeguard', '/consult', '/news', '/more']) expect(r).toContain(p)
   })
   it('全機能オンならすべて登録する', () => {
     expect(enabledRoutes(allOn)).toContain('/fees')
