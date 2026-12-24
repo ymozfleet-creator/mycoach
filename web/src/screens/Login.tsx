@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CalendarCheck, HeartPulse, ShieldCheck, Wallet, Handshake } from 'lucide-react'
+import { CalendarCheck, HeartPulse, Search, ShieldCheck, Wallet, Handshake } from 'lucide-react'
 import { MatchScene } from '../components/MatchScene'
 import { Button, Field, inputCls } from '../components/ui'
 import { useApp } from '../lib/store'
@@ -18,7 +18,7 @@ const authMsg = (e: unknown) => {
   return (e as Error)?.message || 'ログインできませんでした'
 }
 
-export default function Login() {
+export default function Login({ onBrowse }: { onBrowse?: () => void }) {
   const { be, switchMode } = useApp()
   const intent = readIntent()
   // 紹介ページから「チームの方」「指導者の方」で来た人は、はじめから新規登録を開く
@@ -86,7 +86,16 @@ export default function Login() {
               {['探す・募集する', 'お互いに♥でマッチング', '指導スタート'].map((t, i) => <span key={t} className="rounded-full border border-white/15 bg-white/10 px-2.5 py-1"><span className="mr-1 text-lime">{i + 1}</span>{t}</span>)}
             </div>
           </>}
-          <a href="../" className="mt-4 inline-block text-[13px] font-bold text-white/80 underline underline-offset-4">サービスの紹介を見る →</a>
+          {/* 登録の前に中身を見てもらう導線。マッチング用の画面のときだけ出す */}
+          {!opsMode() && onBrowse && (
+            <button
+              onClick={onBrowse}
+              className="mt-5 inline-flex items-center gap-2 rounded-full bg-lime px-5 py-3 text-[15px] font-bold text-navy transition hover:bg-lime-600"
+            >
+              <Search size={17} />登録せずに指導者を見る
+            </button>
+          )}
+          <a href="../" className="mt-4 block text-[13px] font-bold text-white/80 underline underline-offset-4">サービスの紹介を見る →</a>
         </div>
       </div>
 

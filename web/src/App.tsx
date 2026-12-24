@@ -6,6 +6,7 @@ import { opsMode } from './lib/features'
 import { useApp } from './lib/store'
 import { cx, Skeleton } from './components/ui'
 import Login from './screens/Login'
+import PublicCoaches from './screens/PublicCoaches'
 import Onboarding from './screens/Onboarding'
 import Home from './screens/Home'
 
@@ -130,13 +131,18 @@ function Shell() {
 
 export default function App() {
   const { ready, authUser, profile, club, be, coachMode } = useApp()
+  // 登録していない人が指導者の一覧を見ている最中かどうか。登録を求めるのは「お願いする」を押したときだけ
+  const [browsing, setBrowsing] = useState(false)
   if (!ready) return <Loading />
+  if (!authUser && browsing) {
+    return <PublicCoaches onBack={() => setBrowsing(false)} onRequest={() => setBrowsing(false)} />
+  }
   return (
     <HashRouter>
       {be.mode === 'demo' && authUser && (
         <div className="bg-amber-400 py-1 text-center text-[11px] font-bold text-navy">デモ表示中（架空のデータです）</div>
       )}
-      {!authUser ? <Login /> : profile?.suspended || profile?.deleted ? <Blocked deleted={!!profile.deleted} /> : profile && coachMode && !profile.clubIds?.length ? <Shell /> : !profile || !profile.clubIds?.length || !club ? <OnboardingGate hasClub={!!profile?.clubIds?.length} /> : <Shell />}
+      {!authUser ? <Login onBrowse={() => setBrowsing(true)} /> :profile?.suspended || profile?.deleted ? <Blocked deleted={!!profile.deleted} /> : profile && coachMode && !profile.clubIds?.length ? <Shell /> : !profile || !profile.clubIds?.length || !club ? <OnboardingGate hasClub={!!profile?.clubIds?.length} /> : <Shell />}
     </HashRouter>
   )
 }

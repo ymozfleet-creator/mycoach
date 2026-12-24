@@ -96,6 +96,58 @@ service cloud.firestore {
       allow delete: if false; // 退会は deleted フラグで論理削除
     }
 
+    // 公開中の指導者：ログインしていない人でも読める「名刺」。
+    // users ドキュメントそのものは公開しない（受取口座・審査メモ・停止フラグが入っているため）。
+    // ここに載せるのは、本人が自分で書いた、見せてよい項目だけに限る。
+    match /public_coaches/{uid} {
+      // 載せてよい項目。これ以外の項目が1つでも混ざっていたら書き込みを拒否する
+      function publicKeysOnly(d) {
+        return d.keys().hasOnly([
+          'name', 'sports', 'areaLabel', 'days', 'bio', 'org',
+          'ratingAvg', 'ratingCount', 'lessonCount', 'rate',
+          'skills', 'ages', 'levels', 'years', 'photo',
+          'teacher', 'licenseVerified', 'updatedAt'
+        ]);
+      }
+      // 本人の users ドキュメントが「本人確認ずみ・研修ずみ・停止や退会なし」であること。
+      // 審査を通っていない人が自分で名刺を出すことはできない
+      function selfApproved() {
+        let u = get(/databases/$(database)/documents/users/$(uid)).data;
+        return u.get('verified', 'none') == 'approved'
+          && u.get('training', false) == true
+          && u.get('suspended', false) != true
+          && u.get('deleted', false) != true;
+      }
+      // 一覧の項目は、だれでも読めるところに出る。長さの上限を決めておく
+      function listsOk(d) {
+        return d.get('sports', []).size() <= 10
+          && d.get('days', []).size() <= 7
+          && d.get('skills', []).size() <= 20
+          && d.get('ages', []).size() <= 10
+          && d.get('levels', []).size() <= 10
+          && d.get('areaLabel', '').size() <= 60
+          && d.get('org', '').size() <= 60;
+      }
+      // だれでも読める（登録前に指導者を見てもらうため）
+      allow read: if true;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && publicKeysOnly(request.resource.data)
+        && listsOk(request.resource.data)
+        && selfApproved()
+        && request.resource.data.get('name', '') is string
+        && request.resource.data.get('name', '').size() <= 40
+        && request.resource.data.get('bio', '') is string
+        && request.resource.data.get('bio', '').size() <= 1000
+        && photoOk(request.resource.data, 300000)
+        // 評価と実績は自己申告させない（users 側の値と一致するときだけ通す）
+        && request.resource.data.get('ratingAvg', 0) == get(/databases/$(database)/documents/users/$(uid)).data.get('ratingAvg', 0)
+        && request.resource.data.get('ratingCount', 0) == get(/databases/$(database)/documents/users/$(uid)).data.get('ratingCount', 0)
+        && request.resource.data.get('lessonCount', 0) == get(/databases/$(database)/documents/users/$(uid)).data.get('lessonCount', 0)
+        && request.resource.data.get('licenseVerified', false) == get(/databases/$(database)/documents/users/$(uid)).data.get('licenseVerified', false);
+      // 本人は取り下げられる。事務局は停止時に消せる
+      allow delete: if (request.auth != null && request.auth.uid == uid) || isAdmin();
+    }
+
     // 紹介ページからのお問い合わせ：書き込みはサーバーのみ、閲覧は事務局だけ
     match /inquiries/{id} {
       allow read, update: if isAdmin();

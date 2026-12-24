@@ -221,3 +221,27 @@ export interface Inquiry { id: string; name: string; org: string; email: string;
 export interface AuditLog { id: string; action: string; target: string; by: string; note: string; at: number }
 /** 運営コンソールで使うデータ一式 */
 export interface OpsData { users: Profile[]; clubs: Club[]; posts: Post[]; contracts: Contract[]; payments: Payment[]; inquiries: Inquiry[]; audit: AuditLog[]; reports: Report[] }
+
+/** 登録していない人にも見せる指導者の「名刺」（public_coaches コレクション）。
+ *  受取口座・審査メモ・停止フラグなど、見せてはいけない項目は含めない。 */
+export interface PublicCoach {
+  uid: string
+  name: string
+  sports?: string[]
+  areaLabel?: string
+  days?: number[]
+  bio?: string
+  org?: string
+  ratingAvg?: number
+  ratingCount?: number
+  lessonCount?: number
+  rate?: number
+  skills?: string[]
+  ages?: string[]
+  levels?: string[]
+  years?: number
+  photo?: string
+  teacher?: boolean
+  licenseVerified?: boolean
+  updatedAt?: number
+}

@@ -8,7 +8,7 @@ import {
 } from 'firebase/firestore'
 import { auth, db } from './firebase'
 import type { Backend } from './backend'
-import type { AuditLog, Club, Condition, Contract, Inquiry, Payment, Post, Profile, Report, VerifyDoc } from './types'
+import type { AuditLog, Club, Condition, Contract, Inquiry, Payment, Post, Profile, PublicCoach, Report, VerifyDoc } from './types'
 import { FUNCTIONS_BASE } from './config'
 import { inviteCode } from './util'
 
@@ -16,6 +16,39 @@ const strip = <T extends object>(o: T) => JSON.parse(JSON.stringify(o)) as T // 
 const list = <T>(snap: { docs: { id: string; data: () => any }[] }) => snap.docs.map(d => ({ id: d.id, ...d.data() }) as T)
 const sub = (clubId: string, name: string) => collection(db, 'clubs', clubId, name)
 const longCode = () => Array.from(crypto.getRandomValues(new Uint8Array(10)), b => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 32]).join('')
+
+/**
+ * 登録していない人にも見せる「指導者の名刺」を public_coaches に写す。
+ * users ドキュメントは公開しない（受取口座・審査メモ・停止フラグが入っているため）。
+ * 本人確認と研修が済んだ指導者だけを載せ、済んでいない間は消す。
+ * 失敗しても本人のプロフィール保存は成立させる（一覧は次の保存で追いつく）。
+ */
+export async function syncPublicCoach(uid: string) {
+  try {
+    const snap = await getDoc(doc(db, 'users', uid))
+    const u = snap.data() as Profile | undefined
+    const ref = doc(db, 'public_coaches', uid)
+    const showable = !!u && u.role === 'coach'
+      && u.verified === 'approved' && u.training === true
+      && u.suspended !== true && u.deleted !== true
+    if (!showable) { await deleteDoc(ref).catch(() => {}); return }
+    // firestore.rules の publicKeysOnly と同じ並び。ここに項目を足すときはルールも直すこと
+    await setDoc(ref, strip({
+      name: u.name ?? '', sports: u.sports ?? [], areaLabel: u.areaLabel ?? '',
+      days: u.days ?? [], bio: u.bio ?? '', org: u.org ?? '',
+      ratingAvg: u.ratingAvg ?? 0, ratingCount: u.ratingCount ?? 0, lessonCount: u.lessonCount ?? 0,
+      rate: u.rate ?? 0, skills: u.skills ?? [], ages: u.ages ?? [], levels: u.levels ?? [],
+      years: u.years ?? 0, photo: u.photo ?? '', teacher: u.teacher ?? false,
+      licenseVerified: u.licenseVerified ?? false, updatedAt: Date.now(),
+    }))
+  } catch { /* 一覧への反映は次回の保存で追いつく */ }
+}
+
+/** 公開中の指導者の一覧。ログインしていなくても読める */
+export async function fetchPublicCoaches(): Promise<PublicCoach[]> {
+  const snap = await getDocs(query(collection(db, 'public_coaches'), orderBy('ratingCount', 'desc'), limit(100)))
+  return snap.docs.map(d => ({ uid: d.id, ...(d.data() as object) }) as PublicCoach)
+}
 
 /** Cloud Functions の呼び出し。本人確認は IDトークンでサーバー側が行う */
 async function callFn(name: string, body: object): Promise<string> {
@@ -37,7 +70,10 @@ export const fireBackend: Backend = {
   signOut: () => signOut(auth),
 
   watchProfile: (uid, cb) => onSnapshot(doc(db, 'users', uid), s => cb(s.exists() ? ({ uid, clubIds: [], ...s.data() } as any) : null), () => cb(null)),
-  saveProfile: async p => { await setDoc(doc(db, 'users', p.uid), strip(p), { merge: true }) },
+  saveProfile: async p => {
+    await setDoc(doc(db, 'users', p.uid), strip(p), { merge: true })
+    await syncPublicCoach(p.uid)
+  },
 
   createClub: async c => {
     const code = inviteCode(), coachCode = inviteCode(), schoolCode = inviteCode()
