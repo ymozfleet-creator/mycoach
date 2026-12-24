@@ -38,7 +38,7 @@ export async function syncPublicCoach(uid: string) {
       days: u.days ?? [], bio: u.bio ?? '', org: u.org ?? '',
       ratingAvg: u.ratingAvg ?? 0, ratingCount: u.ratingCount ?? 0, lessonCount: u.lessonCount ?? 0,
       rate: u.rate ?? 0, skills: u.skills ?? [], ages: u.ages ?? [], levels: u.levels ?? [],
-      years: u.years ?? 0, photo: u.photo ?? '', teacher: u.teacher ?? false,
+      years: u.years ?? 0, photo: u.photo ?? '', photos: (u.photos ?? []).slice(0, 4), teacher: u.teacher ?? false,
       licenseVerified: u.licenseVerified ?? false, updatedAt: Date.now(),
     }))
   } catch { /* 一覧への反映は次回の保存で追いつく */ }

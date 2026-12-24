@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ArrowLeft, BadgeCheck, MapPin, Search, Star } from 'lucide-react'
 import { Avatar, Badge, Button, Card, Empty, Skeleton, cx, inputCls, stagger } from '../components/ui'
+import { safePhoto } from '../lib/image'
 import { SPORTS } from '../lib/places'
 import type { PublicCoach } from '../lib/types'
 
@@ -41,6 +42,25 @@ function CoachCard({ c, i, onPick }: { c: PublicCoach; i: number; onPick: () => 
       </div>
 
       {c.bio && <p className="mt-3 line-clamp-2 text-[13px] leading-relaxed text-ink-2">{c.bio}</p>}
+
+      {/* 活動の様子。JPEG以外は safePhoto で弾く */}
+      {(() => {
+        const shots = (c.photos ?? []).filter(p => !!safePhoto(p)).slice(0, 4)
+        if (!shots.length) return null
+        return (
+          <div className="-mx-1 mt-3 flex gap-2 overflow-x-auto px-1 pb-1">
+            {shots.map((p, k) => (
+              <img
+                key={k}
+                src={p}
+                alt={`${c.name}さんの活動の様子 ${k + 1}`}
+                loading="lazy"
+                className="h-24 w-32 shrink-0 rounded-xl border border-line object-cover"
+              />
+            ))}
+          </div>
+        )
+      })()}
 
       <div className="mt-3 flex flex-wrap items-center gap-1.5">
         <Badge tone="ok">

@@ -31,6 +31,12 @@ service cloud.firestore {
       return !('photo' in d) || d.photo == ''
         || (d.photo is string && d.photo.size() <= max && d.photo.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$'));
     }
+    // 活動の様子の写真（複数）。ルールでは配列の中身を1枚ずつ調べられないため、
+    // ここでは枚数だけを抑える。1件あたりの容量はFirestoreの上限（1MB）で頭打ちになり、
+    // 画面に出すときは safePhoto() でJPEG以外を弾く
+    function photosOk(d, maxCount) {
+      return !('photos' in d) || (d.photos is list && d.photos.size() <= maxCount);
+    }
     function isAdmin() {
       return authed() &&
         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true;
@@ -66,7 +72,8 @@ service cloud.firestore {
           && request.resource.data.get('skills', []).size() <= 10
           && request.resource.data.get('ages', []).size() <= 5
           && request.resource.data.get('levels', []).size() <= 5
-          && photoOk(request.resource.data, 100000);
+          && photoOk(request.resource.data, 100000)
+          && photosOk(request.resource.data, 4);
       }
       allow update: if isAdmin()
         || (authed() && request.auth.uid == uid
@@ -105,7 +112,7 @@ service cloud.firestore {
         return d.keys().hasOnly([
           'name', 'sports', 'areaLabel', 'days', 'bio', 'org',
           'ratingAvg', 'ratingCount', 'lessonCount', 'rate',
-          'skills', 'ages', 'levels', 'years', 'photo',
+          'skills', 'ages', 'levels', 'years', 'photo', 'photos',
           'teacher', 'licenseVerified', 'updatedAt'
         ]);
       }
@@ -139,6 +146,7 @@ service cloud.firestore {
         && request.resource.data.get('bio', '') is string
         && request.resource.data.get('bio', '').size() <= 1000
         && photoOk(request.resource.data, 300000)
+        && photosOk(request.resource.data, 4)
         // 評価と実績は自己申告させない（users 側の値と一致するときだけ通す）
         && request.resource.data.get('ratingAvg', 0) == get(/databases/$(database)/documents/users/$(uid)).data.get('ratingAvg', 0)
         && request.resource.data.get('ratingCount', 0) == get(/databases/$(database)/documents/users/$(uid)).data.get('ratingCount', 0)

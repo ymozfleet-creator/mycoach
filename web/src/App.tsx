@@ -47,6 +47,8 @@ const PAGES: Record<string, ReactNode> = {
 
 // チームに所属していないと使えない画面（URLを直接開いたときに空白にしない）
 const TEAM_ONLY = ['/coaches', '/posts', '/safeguard', '/consult']
+// 入力項目が多い画面は、パソコンでは横幅を広く使う（スマホの見え方は変えない）
+const WIDE = ['/coach-profile', '/verify', '/onboarding', '/posts']
 function NeedTeam({ children }: { children: ReactNode }) {
   const { club } = useApp()
   if (club) return <>{children}</>
@@ -116,7 +118,7 @@ function Shell() {
   useEffect(() => { window.scrollTo(0, 0) }, [loc.pathname])
   return (
     <>
-      <main key={loc.pathname} className="mx-auto min-h-[100dvh] max-w-lg animate-up px-4 pb-[calc(env(safe-area-inset-bottom)+96px)]">
+      <main key={loc.pathname} className={cx('mx-auto min-h-[100dvh] animate-up px-4 pb-[calc(env(safe-area-inset-bottom)+96px)]', WIDE.includes(loc.pathname) ? 'max-w-lg lg:max-w-4xl' : 'max-w-lg')}>
         <Suspense fallback={<Loading />}>
           <Routes>
             {enabledRoutes().map(p => <Route key={p} path={p} element={TEAM_ONLY.includes(p) ? <NeedTeam>{PAGES[p]}</NeedTeam> : PAGES[p]} />)}

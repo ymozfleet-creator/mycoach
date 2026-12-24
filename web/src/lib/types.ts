@@ -28,6 +28,7 @@ export interface Profile {
   levels?: string[] // 指導スタイル（LEVELS）
   years?: number // 指導歴（年）
   photo?: string // プロフィール写真（縮小したJPEGのdata URL。位置情報などは含まない）
+  photos?: string[] // 活動の様子の写真（最大4枚。縮小したJPEGのdata URL）
   agreedAt?: number // 利用規約・プライバシーポリシーに同意した日時
   eligibleAt?: number // 18歳以上・欠格事由に該当しないことを本人が申告した日時
   licenseVerified?: boolean // 資格の証明書を事務局が確認済み（本人は変更できない）
@@ -241,6 +242,7 @@ export interface PublicCoach {
   levels?: string[]
   years?: number
   photo?: string
+  photos?: string[]
   teacher?: boolean
   licenseVerified?: boolean
   updatedAt?: number

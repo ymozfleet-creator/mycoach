@@ -4,7 +4,7 @@ import { shrinkImage, safePhoto } from '../lib/image'
 import { cx } from './ui'
 
 /** 写真を選ぶ部品（縮小・位置情報の除去はアプリ内で行う） */
-export function PhotoPicker({ value, onChange, round, hint, label }: { value?: string; onChange: (v: string) => void; round?: boolean; hint: string; label: string }) {
+export function PhotoPicker({ value, onChange, round, hint, label, big }: { value?: string; onChange: (v: string) => void; round?: boolean; hint: string; label: string; big?: boolean }) {
   const input = useRef<HTMLInputElement>(null)
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
@@ -21,8 +21,8 @@ export function PhotoPicker({ value, onChange, round, hint, label }: { value?: s
       <span className="mb-1.5 block text-[13px] font-bold text-ink-2">{label}</span>
       <div className={cx('flex gap-4', round ? 'items-center' : 'flex-col')}>
         <button type="button" onClick={() => input.current?.click()} aria-label="写真を選ぶ"
-          className={cx('relative grid shrink-0 place-items-center overflow-hidden border-2 border-dashed transition active:scale-[.98]', round ? 'h-24 w-24 rounded-full' : 'aspect-[16/9] w-full rounded-2xl', has ? 'border-transparent' : 'border-line bg-canvas text-ink-3')}>
-          {has ? <img src={value} alt="選んだ写真" className="h-full w-full object-cover" /> : <Camera size={round ? 26 : 32} />}
+          className={cx('relative grid shrink-0 place-items-center overflow-hidden border-2 border-dashed transition active:scale-[.98]', round ? (big ? 'h-36 w-36 rounded-full sm:h-40 sm:w-40' : 'h-24 w-24 rounded-full') : 'aspect-[16/9] w-full rounded-2xl', has ? 'border-transparent' : 'border-line bg-canvas text-ink-3')}>
+          {has ? <img src={value} alt="選んだ写真" className="h-full w-full object-cover" /> : <Camera size={round ? (big ? 40 : 26) : 32} />}
           {busy && <span className="absolute inset-0 grid place-items-center bg-white/70 text-[12px] font-bold">変換中…</span>}
         </button>
         <div className="flex-1">
