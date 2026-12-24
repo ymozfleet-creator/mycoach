@@ -79,7 +79,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!authUser) { setProfile(null); setProfileReady(true); return }
     setProfileReady(false)
-    const u1 = be.watchProfile(authUser.uid, p => { setProfile(p); setProfileReady(true) })
+    // 公開一覧（public_coaches）は本人しか書けないため、事務局が本人確認を承認しても
+    // 本人がアプリを開くまで一覧に出ない。開いた時点で一度だけ追いつかせる
+    let synced = false
+    const u1 = be.watchProfile(authUser.uid, p => {
+      setProfile(p); setProfileReady(true)
+      if (!synced && p && p.role === 'coach' && be.mode === 'firebase') {
+        synced = true
+        import('./fireBackend').then(m => m.syncPublicCoach(p.uid)).catch(() => {})
+      }
+    })
     const u2 = be.watchContracts(authUser.uid, setContracts)
     const u3 = be.watchNotices(authUser.uid, setNotices)
     return () => { u1(); u2(); u3() }
