@@ -207,7 +207,9 @@ function AdminHome() {
   const consult = (useSub<Consult>('consults') || []).filter(r => r.status === 'new').length
   const checks = useSub<StaffCheck>('staffChecks')
   const { club: c0 } = useApp()
-  const dbsDue = checks === null ? 0 : (c0?.coachUids || []).filter(u => { const k = checks.find(x => x.id === u); return !k || daysUntil(k.nextDue) < 180 }).length
+  // 犯罪事実確認が必要なのは「認定」を受けた事業者だけ。認定を受けていない地域クラブに
+  // 義務があるかのように見せない（認定の申請受付は2028年4月ごろ開始の予定）
+  const dbsDue = checks === null || !c0?.dbs?.certified ? 0 : (c0?.coachUids || []).filter(u => { const k = checks.find(x => x.id === u); return !k || daysUntil(k.nextDue) < 180 }).length
   const { club, players, fees, contracts, authUser, events, conditions } = useApp()
   const nav = useNavigate()
   const [compose, setCompose] = useState(false)
@@ -227,7 +229,7 @@ function AdminHome() {
   if (apps.length) todo.push(<Alert i={todo.length} key="ap" icon={<Handshake size={20} />} tone="warn" title={`指導者からの応募 ${apps.length}件`} text={apps.map(r => r.coachName).join('、')} onClick={() => nav('/match?tab=list')} />)
   if (feeReq) todo.push(<Alert i={todo.length} key="fr" icon={<Wallet size={20} />} tone="warn" title={`会費の減免の申請 ${feeReq}件`} text="内容を確認して承認・見送りを選びます" onClick={() => nav('/fee-requests')} />)
   if (consult) todo.push(<Alert i={todo.length} key="cs" icon={<ShieldCheck size={20} />} tone="danger" title={`相談窓口に未対応の相談 ${consult}件`} text="こどもの安全にかかわる可能性があります" onClick={() => nav('/safeguard')} />)
-  if (dbsDue) todo.push(<Alert i={todo.length} key="db" icon={<ShieldCheck size={20} />} tone="warn" title={`犯罪事実確認の記録がない・期限が近い指導者 ${dbsDue}人`} text="こども性暴力防止法：2026年12月25日施行" onClick={() => nav('/safeguard')} />)
+  if (dbsDue) todo.push(<Alert i={todo.length} key="db" icon={<ShieldCheck size={20} />} tone="warn" title={`犯罪事実確認の記録がない・期限が近い指導者 ${dbsDue}人`} text="認定事業者として確認が必要です（こども性暴力防止法）" onClick={() => nav('/safeguard')} />)
   const thisMonth = events.filter(e => e.status !== 'canceled' && e.date.startsWith(iso(today()).slice(0, 7)) && e.date < iso(today()))
   return (
     <>
@@ -394,10 +396,10 @@ export function TeamAlerts() {
   const consult = (useSub<Consult>('consults') || []).filter(r => r.status === 'new').length
   const checks = useSub<StaffCheck>('staffChecks')
   if (!club) return null
-  const dbsDue = checks === null ? 0 : club.coachUids.filter(u => { const k = checks.find(x => x.id === u); return !k || daysUntil(k.nextDue) < 180 }).length
+  const dbsDue = checks === null || !club.dbs?.certified ? 0 : club.coachUids.filter(u => { const k = checks.find(x => x.id === u); return !k || daysUntil(k.nextDue) < 180 }).length
   const todo: React.ReactNode[] = []
   if (consult) todo.push(<Alert key="cs" i={todo.length} icon={<ShieldCheck size={20} />} tone="danger" title={`相談窓口に未対応の相談 ${consult}件`} text="こどもの安全にかかわる可能性があります" onClick={() => nav('/safeguard')} />)
-  if (dbsDue) todo.push(<Alert key="db" i={todo.length} icon={<ShieldCheck size={20} />} tone="warn" title={`犯罪事実確認の記録がない・期限が近い指導者 ${dbsDue}人`} text="こども性暴力防止法：2026年12月25日施行" onClick={() => nav('/safeguard')} />)
+  if (dbsDue) todo.push(<Alert key="db" i={todo.length} icon={<ShieldCheck size={20} />} tone="warn" title={`犯罪事実確認の記録がない・期限が近い指導者 ${dbsDue}人`} text="認定事業者として確認が必要です（こども性暴力防止法）" onClick={() => nav('/safeguard')} />)
   return todo.length ? <div className="mb-3 space-y-2">{todo}</div> : null
 }
 

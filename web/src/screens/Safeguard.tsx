@@ -40,7 +40,8 @@ export default function Safeguard() {
       <Card className="bg-gradient-to-br from-navy to-navy-700 text-white">
         <div className="text-[13px] opacity-80">法律の施行日</div>
         <div className="mt-1 text-[24px] font-black">2026年12月25日{left > 0 ? `（あと${left}日）` : '（施行済み）'}</div>
-        <p className="mt-2 text-[12px] leading-relaxed opacity-80">地域クラブなどは「認定」を受けると、指導者の性犯罪歴の確認（犯罪事実確認）が必要になります。認定を受けた事業者は、認定から1年以内に確認し、その後は5年ごとに確認します。</p>
+        <p className="mt-2 text-[12px] leading-relaxed opacity-80">学校や認可保育所は義務の対象ですが、<b>地域クラブ・少年団・クラブチームは義務ではありません</b>。「認定」を受けた事業者だけが、指導者の性犯罪歴の確認（犯罪事実確認）を行います。認定から1年以内に確認し、その後は5年ごとに確認します。</p>
+        <p className="mt-2 rounded-xl bg-white/10 p-2.5 text-[12px] leading-relaxed opacity-90">認定の申請受付は<b>2028年4月ごろの開始が目安</b>とされており、いまは申請できません。このページは、受付が始まったときに備えて体制を整えておくためのものです。</p>
       </Card>
 
       <Section title="チームの体制">
