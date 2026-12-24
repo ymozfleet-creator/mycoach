@@ -273,6 +273,13 @@ function ClubMatch() {
       .filter(c => c.app || ((!flt.f.maxKm || c.m.dist <= flt.f.maxKm) && (!flt.f.days.length || (c.days || []).some(d => flt.f.days.includes(d))) && (!flt.f.skill || (c.skills || []).includes(flt.f.skill))))
       .sort((a, b) => Number(!!b.app) - Number(!!a.app) || b.m.score - a.m.score)
   }, [list, club, mine, passed.ids, need, me, flt.f])
+  // すでに依頼ずみ・指導中で候補から外れた人数。
+  // これがあるのに候補が空なら「登録がない」のではなく「全員とやりとり済み」
+  const engaged = useMemo(() => {
+    if (!list || !club) return 0
+    return list.filter(p => p.uid !== me && coachReady(p)
+      && (club.coachUids.includes(p.uid) || mine.some(k => k.coach === p.uid && (k.status === 'active' || k.status === 'proposed')))).length
+  }, [list, club, mine, me])
   if (sp.get('tab') === 'list') return <Navigate to="/talk" replace />
   if (!club || !profile || !authUser) return null
   const openPost = posts.find(p => p.status === 'open')
@@ -322,7 +329,7 @@ function ClubMatch() {
           onInfo={setInfo}
           canUndo={!!last}
           onUndo={undo}
-          empty={<Empty icon={<Search />} title={passed.ids.length ? '条件に合う指導者はすべて見ました' : flt.count ? '絞り込みの条件に合う指導者がいません' : 'いま依頼できる指導者がまだいません'} text={passed.ids.length || flt.count ? '募集を出しておくと、条件の合う近くの指導者にお知らせが届き、応募を待てます' : `${club.sport}・${club.areaLabel}周辺で、本人確認と安全研修を終えた指導者がまだ登録されていません。募集を出しておくと、登録した指導者から応募が届きます`} action={<div className="flex flex-col gap-2">{flt.count > 0 && <Button variant="soft" onClick={() => flt.save(NOF)}>絞り込みをクリア</Button>}{passed.ids.length > 0 && <Button variant="soft" onClick={passed.clear}>見送った指導者をもう一度見る</Button>}<Button onClick={() => nav('/posts')}><Megaphone size={16} />募集を出す</Button></div>} />}
+          empty={<Empty icon={<Search />} title={passed.ids.length ? '条件に合う指導者はすべて見ました' : flt.count ? '絞り込みの条件に合う指導者がいません' : engaged ? 'いまは新しい候補がいません' : 'いま依頼できる指導者がまだいません'} text={passed.ids.length || flt.count ? '募集を出しておくと、条件の合う近くの指導者にお知らせが届き、応募を待てます' : engaged ? `条件に合う指導者${engaged}人とは、すでに依頼ずみか指導中です。やりとりの状況は「やりとり」で確認できます。募集を出しておくと、新しく登録した指導者から応募が届きます` : `${club.sport}・${club.areaLabel}周辺で、本人確認と安全研修を終えた指導者がまだ登録されていません。募集を出しておくと、登録した指導者から応募が届きます`} action={<div className="flex flex-col gap-2">{flt.count > 0 && <Button variant="soft" onClick={() => flt.save(NOF)}>絞り込みをクリア</Button>}{passed.ids.length > 0 && <Button variant="soft" onClick={passed.clear}>見送った指導者をもう一度見る</Button>}{engaged > 0 && <Button variant="soft" onClick={() => nav('/talk')}>やりとりを見る</Button>}<Button onClick={() => nav('/posts')}><Megaphone size={16} />募集を出す</Button></div>} />}
           render={c => (
             <div className="flex h-full flex-col">
               <div className="relative flex flex-1 flex-col items-center justify-center bg-gradient-to-br from-navy to-brand px-5 py-5 text-white">

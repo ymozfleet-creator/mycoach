@@ -46,7 +46,13 @@ export function ReviewTab({ onChange }: { onChange: () => void }) {
       )}
       <Sheet open={!!sel} onClose={() => setSel(null)} title={sel?.name} footer={sel && (
         <div className="space-y-2">
-          <Button block size="lg" loading={busy} disabled={!docu} onClick={() => decide(true)}>本人確認を承認する</Button>
+          {/* 18歳以上・処分歴なしの申告がない人は承認できない（こども性暴力防止法を見据えた最低限の確認） */}
+          <Button block size="lg" loading={busy} disabled={!docu || !sel.eligibleAt} onClick={() => decide(true)}>本人確認を承認する</Button>
+          {!sel.eligibleAt && (
+            <p className="text-center text-[12px] font-bold text-ink-2">
+              登録要件の申告がないため承認できません。理由を伝えて差し戻してください
+            </p>
+          )}
           <Button block variant="ghost" loading={busy} disabled={!note.trim()} onClick={() => decide(false)}>理由を伝えて差し戻す</Button>
         </div>
       )}>

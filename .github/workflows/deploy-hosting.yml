@@ -1,11 +1,15 @@
-# main に push すると Firebase Hosting に自動で公開する
+# main に push すると Firebase に自動で公開する
+#   - Firestore のセキュリティルールとインデックス
+#   - Cloud Functions（決済・審査などのサーバー処理）
+#   - Hosting
 # 事前に GitHub の Settings → Secrets and variables → Actions に
 # FIREBASE_SERVICE_ACCOUNT_MYCOACH_C15AE を登録しておく（手順は setup/SETUP.md「自動公開の鍵の登録」）
 # 鍵が未登録のあいだは、失敗にせず公開をスキップする
-name: Deploy to Firebase Hosting
+name: Deploy to Firebase
 on:
   push:
     branches: [main]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -13,16 +17,42 @@ jobs:
     runs-on: ubuntu-latest
     env:
       HAS_KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_MYCOACH_C15AE != '' }}
+      PROJECT_ID: mycoach-c15ae
     steps:
       - name: 鍵が未登録なら公開をスキップ
         if: env.HAS_KEY != 'true'
         run: echo "::warning::FIREBASE_SERVICE_ACCOUNT_MYCOACH_C15AE が未登録のため、公開をスキップしました（setup/SETUP.md 参照）"
+
       - uses: actions/checkout@v4
         if: env.HAS_KEY == 'true'
-      - uses: FirebaseExtended/action-hosting-deploy@v0
+
+      - uses: actions/setup-node@v4
         if: env.HAS_KEY == 'true'
         with:
-          repoToken: ${{ secrets.GITHUB_TOKEN }}
-          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_MYCOACH_C15AE }}
-          projectId: mycoach-c15ae
-          channelId: live
+          node-version: '20'
+
+      # 鍵はファイルに書き出し、環境変数で Firebase CLI に渡す
+      - name: 鍵を用意する
+        if: env.HAS_KEY == 'true'
+        env:
+          KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_MYCOACH_C15AE }}
+        run: |
+          printf '%s' "$KEY" > "$RUNNER_TEMP/firebase-key.json"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/firebase-key.json" >> "$GITHUB_ENV"
+
+      - name: 関数の依存を入れる
+        if: env.HAS_KEY == 'true'
+        run: npm ci --prefix setup/functions || npm install --prefix setup/functions
+
+      # ルールとインデックスを先に反映する（アプリが新しい項目を書き込めるようにしてから公開するため）
+      - name: ルールとインデックスを反映
+        if: env.HAS_KEY == 'true'
+        run: npx --yes firebase-tools@13 deploy --only firestore:rules,firestore:indexes --project "$PROJECT_ID" --non-interactive
+
+      - name: サーバー処理（Functions）を反映
+        if: env.HAS_KEY == 'true'
+        run: npx --yes firebase-tools@13 deploy --only functions --project "$PROJECT_ID" --non-interactive
+
+      - name: Hosting を公開
+        if: env.HAS_KEY == 'true'
+        run: npx --yes firebase-tools@13 deploy --only hosting --project "$PROJECT_ID" --non-interactive
