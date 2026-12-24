@@ -238,7 +238,18 @@ main に push すると Firebase Hosting（https://mycoach-c15ae.web.app/、独�
 2. GitHub のリポジトリ `ymozfleet-creator/mycoach` → Settings → Secrets and variables → Actions → New repository secret
 3. Name に `FIREBASE_SERVICE_ACCOUNT_MYCOACH_C15AE`、Secret にJSONの中身をそのまま貼り付けて保存
 4. ダウンロードしたJSONファイルはパソコンから削除する（鍵が漏れると本番を書き換えられるため）
-5. Actions タブの「Deploy to Firebase Hosting」→ 最新の実行 → Re-run で公開されることを確認
+5. Actions タブの「Deploy to Firebase」→ 最新の実行 → Re-run で公開されることを確認
+
+鍵を登録すると、main に push するたびに次の3つがこの順で自動反映されます（2026-12-24に Hosting だけから拡張）。
+鍵が未登録のあいだは、3つとも実行されず警告だけが出ます。
+
+1. Firestore のセキュリティルールとインデックス（`setup/firestore.rules` / `setup/firestore.indexes.json`）
+2. Cloud Functions（`setup/functions` — 決済の Checkout、送金、審査まわり）
+3. Hosting
+
+※ ルールの実体は `setup/firestore.rules` です。以前はリポジトリのルートにも同じ内容の
+`firestore.rules` が置かれていましたが、`firebase.json` が参照しておらず反映されない
+複製だったため、2026-12-24に削除しました。ルールを直すときは `setup/` の側を編集してください。
 
 ### ルールの反映（今回 `kind`／`orgName` の検査を追加）
 `firebase deploy --only firestore:rules` を実行する。反映前にエミュレーターで、許可していない種類（例：「プロ」）のチームが作れないことを確認する。
