@@ -5,7 +5,7 @@ import { Avatar, Badge, Button, Card, Empty, Field, inputCls, Sheet, Skeleton, c
 import type { Profile, Report, VerifyDoc } from '../lib/types'
 import { DOW, relTime } from '../lib/util'
 
-const REASONS = ['写真が不鮮明で文字が読めません', '書類の一部が写っていません', '登録のお名前と書類のお名前が一致しません', '有効期限が切れています']
+const REASONS = ['写真が不鮮明で文字が読めません', '書類の一部が写っていません', '登録のお名前と書類のお名前が一致しません', '有効期限が切れています', '登録要件（18歳以上・欠格事由なし）の申告が未提出です']
 
 /** 審査・通報タブ：指導者の本人確認の審査と、通報への対応 */
 export function ReviewTab({ onChange }: { onChange: () => void }) {
