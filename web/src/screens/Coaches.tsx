@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { safePhoto } from '../lib/image'
 import { useNavigate } from 'react-router-dom'
 import { BadgeCheck, GraduationCap, MapPin, Search, Star } from 'lucide-react'
 import { useApp } from '../lib/store'
@@ -84,6 +85,14 @@ export default function Coaches() {
             </div>
             {sel.bio && <p className="mt-3 text-[14px] leading-relaxed">{sel.bio}</p>}
             <p className="mt-2 text-[13px] text-ink-2">指導できる曜日：{(sel.days || []).sort().map(d => DOW[d]).join('・') || '未設定'}／地域：{sel.areaLabel || '未設定'}</p>
+            {/* 活動の様子。指導の雰囲気がわかるので、依頼を決めるこの画面にも出す */}
+            {(sel.photos || []).filter(x => !!safePhoto(x)).length > 0 && (
+              <div className="-mx-1 mt-3 flex gap-2 overflow-x-auto px-1 pb-1">
+                {(sel.photos || []).filter(x => !!safePhoto(x)).slice(0, 4).map((x, k) => (
+                  <img key={k} src={x} alt={`${sel.name}さんの活動の様子 ${k + 1}`} loading="lazy" className="h-28 w-40 shrink-0 rounded-xl border border-line object-cover" />
+                ))}
+              </div>
+            )}
             {coachReady(sel) && (
               <div className="mt-5 border-t border-line pt-4">
                 <Field label="依頼の内容"><input className={inputCls} value={req.title} onChange={e => setReq({ ...req, title: e.target.value })} /></Field>

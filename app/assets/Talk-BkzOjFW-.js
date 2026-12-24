@@ -1,0 +1,1 @@
+import{j as r,P as t}from"./index-C8DUWB5t.js";import{ContractBoard as o}from"./Match-Da5ula7S.js";import"./rotate-ccw-BjDUsVlN.js";import"./Requests-BibtSXoT.js";import"./MatchVisuals-C7j5emG5.js";function n(){return r.jsxs(r.Fragment,{children:[r.jsx(t,{title:"やりとり"}),r.jsx(o,{})]})}export{n as default};
