@@ -22,11 +22,28 @@ const STRIPE_WEBHOOK_SECRET_CONNECT = defineSecret('STRIPE_WEBHOOK_SECRET_CONNEC
 const REGION = 'asia-northeast1';       // 東京リージョン
 const PLAYER_FEE_RATE = 0.10;           // 受講者システム利用料（上乗せ・HTML側と揃える）
 const COACH_FEE_RATE = 0.20;            // コーチ事務手数料（控除・HTML側と揃える）
-const APP_URL = 'https://mycoach-myteam.com/mycoach-app.html';
-const MAIL_APP_URL = 'https://mycoach-myteam.com/app/'; // 通知メールのリンク先（新アプリ）。メール内リンク・決済後の戻り先の既定URL
+// 戻り先の既定URL。独自ドメインが切れても必ず開けるよう、Firebase Hosting の住所にしておく
+// （利用者が実際に戻るのは、アプリから渡される returnUrl のほう。ここはその保険）
+const APP_URL = 'https://mycoach-c15ae.web.app/app/';
+const MAIL_APP_URL = 'https://mycoach-c15ae.web.app/app/'; // 通知メールのリンク先
+
+/* ============================================================
+   サービスを公開しているサイトの一覧。
+   独自ドメインを変える・増やすときは、ここだけを直せば
+   決済の戻り先（ALLOWED_RETURN）と呼び出し元の許可（CORS_ORIGINS）の
+   両方に反映される。ここに無いドメインから決済を始めるとエラーになる。
+   ============================================================ */
+const SITE_ORIGINS = [
+  'https://mycoach-c15ae.web.app',
+  'https://mycoach-c15ae.firebaseapp.com',
+  'https://ymozfleet-creator.github.io',
+  'https://mycoach-myteam.com',
+  'https://www.mycoach-myteam.com',
+];
 
 /* 決済・口座設定の戻り先URLは、許可したサイトだけに限定する（外部サイトへの誘導を防ぐ） */
-const ALLOWED_RETURN = ['https://mycoach-c15ae.web.app/', 'https://mycoach-c15ae.firebaseapp.com/', 'https://ymozfleet-creator.github.io/mycoach/', 'https://mycoach-myteam.com/', 'https://www.mycoach-myteam.com/'];
+const ALLOWED_RETURN = SITE_ORIGINS.map(o => o + '/')
+  .concat(['https://ymozfleet-creator.github.io/mycoach/']);
 function safeReturn(url, fallback) {
   try {
     const u = new URL(String(url || ''));
@@ -67,7 +84,7 @@ async function rateOk(uid, max, windowMs) {
 }
 
 /* ブラウザからの呼び出しを許可するサイト（それ以外のサイトからは呼べない） */
-const CORS_ORIGINS = ['https://ymozfleet-creator.github.io', 'https://mycoach-myteam.com', 'https://www.mycoach-myteam.com', 'https://mycoach-c15ae.web.app', 'https://mycoach-c15ae.firebaseapp.com'];
+const CORS_ORIGINS = SITE_ORIGINS;
 
 /* メールアドレスはFirebase Authenticationから取る（公開プロフィールには置かない） */
 async function emailOf(uid) {
@@ -98,6 +115,16 @@ exports.createCheckoutSession = onRequest(
       const coachDoc = await admin.firestore().collection('users').doc(c.coach).get();
       const coach = coachDoc.exists ? coachDoc.data() : {};
       const useConnect = !!(coach.stripeAccountId && coach.stripeChargesEnabled);
+      // 受取口座が未設定の指導者には送金する手段がない。
+      // そのまま決済すると、チームから預かったお金を渡せないまま事務局が持つことになるので、
+      // 受け取れる状態になるまで支払いを受け付けない
+      if (!useConnect) {
+        res.status(409).json({
+          error: `${coach.name || 'この指導者'}さんの受取口座がまだ設定されていません。設定が済むとお支払いできます（指導者の方へ依頼してください）`,
+          code: 'coach_payout_not_ready',
+        });
+        return;
+      }
 
       // 手数料モデル：受講者はレッスン料+10%を支払い、コーチはレッスン料-20%を受け取る
       const base = Number(c.fee);
@@ -134,8 +161,8 @@ exports.createCheckoutSession = onRequest(
           base: String(base), playerFee: String(playerFee),
           coachFee: String(coachFee), net: String(net),
         },
-        success_url: returnUrl ? safeReturn(returnUrl, `${APP_URL}?paid=1#contracts`) : `${safeReturn(origin, APP_URL)}?paid=1#contracts`,
-        cancel_url: returnUrl ? safeReturn(returnUrl, APP_URL).replace('paid=1', 'paid=0') : `${safeReturn(origin, APP_URL)}#contracts`,
+        success_url: returnUrl ? safeReturn(returnUrl, `${APP_URL}?paid=1#/talk`) : `${safeReturn(origin, APP_URL)}?paid=1#/talk`,
+        cancel_url: returnUrl ? safeReturn(returnUrl, APP_URL).replace('paid=1', 'paid=0') : `${safeReturn(origin, APP_URL)}#/talk`,
       };
       if (useConnect && isClub) {
         // クラブの指導の謝金：いったん事務局が預かり、指導の実施を確認してから指導者へ送金する
@@ -173,11 +200,30 @@ exports.stripeWebhook = onRequest(
     }
     if (!event) { res.status(400).send('Webhook Error: signature verification failed'); return; }
 
-    // 冪等化：同一イベントの二重処理を防止（Stripeはリトライ配信する）
+    // 冪等化：同一イベントの二重処理を防止（Stripeはリトライ配信する）。
+    // create() は既にあると失敗するので、これで「自分が処理する」権利を取る。
+    // 途中で失敗したときはこの印を消し、Stripeの再送でやり直せるようにする
+    // （印を先に残したまま失敗すると、入金があったのに記録されないまま二度と処理されない）
     const evRef = admin.firestore().collection('stripe_events').doc(event.id);
-    if ((await evRef.get()).exists) { res.json({ received: true, duplicate: true }); return; }
-    await evRef.set({ ts: Date.now(), type: event.type });
+    try { await evRef.create({ ts: Date.now(), type: event.type, done: false }); }
+    catch (e) { res.json({ received: true, duplicate: true }); return; }
 
+    try {
+      await handleStripeEvent(event);
+    } catch (e) {
+      console.error('stripeWebhook failed', event.id, event.type, e);
+      // 印を消して、Stripeの再送でもう一度処理できるようにする
+      await evRef.delete().catch(() => {});
+      res.status(500).send('handler failed');
+      return;
+    }
+    await evRef.update({ done: true, doneAt: Date.now() }).catch(() => {});
+    res.json({ received: true });
+  }
+);
+
+/* Webhookの中身。例外を投げると呼び出し元が印を消し、Stripeの再送でやり直される */
+async function handleStripeEvent(event) {
     if (event.type === 'checkout.session.completed' && (event.data.object.metadata || {}).kind === 'fee') {
       // MyCOACH-MyTEAM：クラブ会費のカード払い → 会費を「支払い済み」にする
       const s = event.data.object;
@@ -189,7 +235,7 @@ exports.stripeWebhook = onRequest(
         id, clubId: m.clubId, feeId: m.feeId, payer: m.payer || '', amount: s.amount_total,
         platformFee: Math.round(s.amount_total * CLUB_FEE_RATE), ts: Date.now(), stripeSessionId: s.id,
       });
-      res.json({ received: true }); return;
+      return;
     }
     if (event.type === 'checkout.session.completed') {
       const s = event.data.object;
@@ -248,10 +294,7 @@ exports.stripeWebhook = onRequest(
         });
       }
     }
-
-    res.json({ received: true });
-  }
-);
+}
 
 /* ---------- 2.2 預かっている謝金を指導者へ送金 ---------- */
 // 二重送金を防ぐため、トランザクションで「送金中」にしてから Stripe に依頼し、冪等キーも付ける
@@ -370,8 +413,8 @@ exports.createConnectLink = onRequest(
 
       const link = await stripe.accountLinks.create({
         account: accountId,
-        refresh_url: returnUrl ? safeReturn(returnUrl, APP_URL).replace('connect=done', 'connect=refresh') : `${safeReturn(origin, APP_URL)}?connect=refresh#me`,
-        return_url: returnUrl ? safeReturn(returnUrl, APP_URL) : `${safeReturn(origin, APP_URL)}?connect=done#me`,
+        refresh_url: returnUrl ? safeReturn(returnUrl, APP_URL).replace('connect=done', 'connect=refresh') : `${safeReturn(origin, APP_URL)}?connect=refresh#/coach-profile`,
+        return_url: returnUrl ? safeReturn(returnUrl, APP_URL) : `${safeReturn(origin, APP_URL)}?connect=done#/coach-profile`,
         type: 'account_onboarding',
       });
       res.json({ url: link.url });
